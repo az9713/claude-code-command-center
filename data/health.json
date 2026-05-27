@@ -1,0 +1,36 @@
+{
+  "profile": {
+    "strengthTraining": "2x per week (Mon/Thu)",
+    "balanceDrills": "daily, 10 min",
+    "walkingGoal": "8000 steps/day",
+    "currentSteps": 6234,
+    "fallRiskLevel": "low",
+    "lastAssessment": "2026-05-18"
+  },
+  "weeklyPlan": [
+    { "day": "Monday", "activity": "Strength Training A", "done": true, "notes": "Squats, rows, chest press" },
+    { "day": "Tuesday", "activity": "Balance Drills + Walk", "done": true, "notes": "Single-leg stand, tandem walk" },
+    { "day": "Wednesday", "activity": "Rest / Light Walk", "done": false, "notes": "" },
+    { "day": "Thursday", "activity": "Strength Training B", "done": false, "notes": "Deadlifts, shoulder press, rows" },
+    { "day": "Friday", "activity": "Balance Drills + Walk", "done": false, "notes": "" },
+    { "day": "Saturday", "activity": "Longer Walk", "done": false, "notes": "Goal: 10,000 steps" },
+    { "day": "Sunday", "activity": "Rest", "done": false, "notes": "" }
+  ],
+  "fallRiskChecklist": [
+    { "item": "Clear pathways at night (nightlights)", "status": "done" },
+    { "item": "Non-slip mat in bathroom/shower", "status": "done" },
+    { "item": "Grab bars installed in shower", "status": "pending" },
+    { "item": "Stair handrails secure", "status": "done" },
+    { "item": "Vision check (last 12 months)", "status": "overdue" },
+    { "item": "Medication review for fall-risk drugs", "status": "pending" }
+  ],
+  "medicalQuestions": [
+    { "id": "mq-001", "question": "Can I safely do Romanian deadlifts with my current back history?", "forDoctor": "GP", "answered": false },
+    { "id": "mq-002", "question": "What is my IRMAA threshold for 2027 based on 2025 MAGI?", "forDoctor": "Accountant", "answered": false }
+  ],
+  "upcomingAppointments": [
+    { "date": "2026-06-15", "type": "Annual Physical", "provider": "Dr. Smith", "notes": "Bring medication list" },
+    { "date": "2026-07-01", "type": "Eye Exam", "provider": "Vision Center", "notes": "Due for prescription update" }
+  ],
+  "updatedAt": "2026-05-26T00:00:00Z"
+}

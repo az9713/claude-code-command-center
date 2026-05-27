@@ -1,0 +1,46 @@
+{
+  "documents": [
+    {
+      "id": "doc-001",
+      "title": "Transformer Architecture Deep Dive",
+      "filename": "transformer-deep-dive.md",
+      "path": "~/research/notes/2026/transformer-deep-dive.md",
+      "tags": ["research", "transformers", "architecture", "ai"],
+      "summary": "Comprehensive notes on transformer architecture covering attention, positional encoding, training dynamics",
+      "wordCount": 2847,
+      "lastModified": "2026-05-24T16:00:00Z",
+      "comments": [
+        {
+          "id": "cmt-001",
+          "text": "Expand the section on why layer norm is applied before vs after attention sublayer",
+          "selection": "LayerNorm is applied",
+          "resolved": false,
+          "createdAt": "2026-05-25T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "doc-002",
+      "title": "Investment Thesis: AI Infrastructure Q2 2026",
+      "filename": "ai-infra-thesis-q2-2026.md",
+      "path": "~/research/notes/2026/ai-infra-thesis-q2-2026.md",
+      "tags": ["investment", "ai", "infrastructure", "thesis"],
+      "summary": "Analysis of AI chip stocks, datacenter REITs, and power infrastructure plays",
+      "wordCount": 1823,
+      "lastModified": "2026-05-22T14:00:00Z",
+      "comments": []
+    },
+    {
+      "id": "doc-003",
+      "title": "Medicare Part B & D Planning Notes",
+      "filename": "medicare-planning-2027.md",
+      "path": "~/research/notes/health/medicare-planning-2027.md",
+      "tags": ["health", "medicare", "benefits", "planning"],
+      "summary": "IRMAA brackets, Part D changes, supplemental Medigap options",
+      "wordCount": 942,
+      "lastModified": "2026-05-18T11:00:00Z",
+      "comments": []
+    }
+  ],
+  "updatedAt": "2026-05-26T00:00:00Z"
+}

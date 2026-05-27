@@ -1,0 +1,18 @@
+# API keys — never commit
+.env
+
+# Auto-generated session logs (personal data)
+data/sync-log.jsonl
+data/sync-errors.log
+
+# Personal source docs
+docs/transcript.txt
+.ignore/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+__pycache__/

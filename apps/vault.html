@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artifact Vault — AI Command Center</title>
+<style>
+  :root {
+    --bg: #08081a; --surface: #0f0f28; --card: #14143a; --border: #252550;
+    --purple: #7c3aed; --cyan: #0ea5e9; --green: #10b981; --amber: #f59e0b;
+    --red: #ef4444; --text: #e2e8f0; --muted: #94a3b8; --dim: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  .stub-banner { background: rgba(245,158,11,0.15); border-bottom: 1px solid rgba(245,158,11,0.4); padding: 6px 16px; font-size: 12px; color: var(--amber); text-align: center; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 16px; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back-link:hover { color: var(--text); }
+  header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+  .add-btn { background: var(--purple); color: white; border: none; padding: 7px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .add-btn:hover { opacity: 0.85; }
+  .layout { display: flex; flex: 1; overflow: hidden; }
+  .sidebar { width: 280px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; }
+  .sidebar-search { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sidebar-search input { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+  .sidebar-search input:focus { outline: none; border-color: var(--purple); }
+  .doc-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .doc-item { padding: 10px 12px; border-radius: 6px; cursor: pointer; margin-bottom: 4px; border: 1px solid transparent; }
+  .doc-item:hover { background: var(--card); border-color: var(--border); }
+  .doc-item.active { background: rgba(124,58,237,0.15); border-color: var(--purple); }
+  .doc-item-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .doc-item-date { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { background: rgba(14,165,233,0.15); color: var(--cyan); padding: 2px 7px; border-radius: 10px; font-size: 11px; }
+  .main { flex: 1; overflow-y: auto; padding: 24px; }
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--dim); font-size: 15px; gap: 8px; }
+  .empty-state .icon { font-size: 40px; opacity: 0.4; }
+  .doc-header { margin-bottom: 20px; }
+  .doc-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .doc-meta { display: flex; gap: 16px; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .doc-meta span { display: flex; align-items: center; gap: 4px; }
+  .summary-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 20px; line-height: 1.6; font-size: 14px; color: var(--muted); }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .comment-item { background: var(--card); border: 1px solid rgba(245,158,11,0.3); border-radius: 6px; padding: 12px; margin-bottom: 8px; }
+  .comment-selection { font-size: 12px; color: var(--amber); font-style: italic; margin-bottom: 6px; background: rgba(245,158,11,0.08); padding: 4px 8px; border-radius: 4px; }
+  .comment-text { font-size: 13px; }
+  .comment-resolved { opacity: 0.5; text-decoration: line-through; }
+  .no-comments { color: var(--dim); font-size: 13px; font-style: italic; }
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; width: 440px; max-width: 90vw; }
+  .modal h2 { font-size: 16px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .form-group input, .form-group textarea { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--purple); }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn-cancel { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .btn-save { background: var(--purple); color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="stub-banner">📋 Stub — UI shell over real data schema. Ask agent to enhance with full markdown rendering and inline comment creation.</div>
+<header>
+  <a href="../index.html" class="back-link">← Console</a>
+  <h1>📚 Artifact Vault</h1>
+  <button class="add-btn" onclick="openModal()">+ Add Document</button>
+</header>
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-search">
+      <input type="text" id="search" placeholder="Search documents…" oninput="filterDocs()">
+    </div>
+    <div class="doc-list" id="docList"></div>
+  </div>
+  <div class="main" id="main">
+    <div class="empty-state">
+      <div class="icon">📄</div>
+      <div>Select a document from the list →</div>
+      <div style="font-size:12px;color:var(--dim)">Or add a new document with the button above</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Add Document</h2>
+    <div class="form-group"><label>Title</label><input type="text" id="newTitle" placeholder="Document title"></div>
+    <div class="form-group"><label>Filename</label><input type="text" id="newFilename" placeholder="my-doc.md"></div>
+    <div class="form-group"><label>Path</label><input type="text" id="newPath" placeholder="~/research/notes/my-doc.md"></div>
+    <div class="form-group"><label>Tags (comma-separated)</label><input type="text" id="newTags" placeholder="research, ai, notes"></div>
+    <div class="form-group"><label>Summary</label><textarea id="newSummary" rows="3" placeholder="Brief description…"></textarea></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveDoc()">Save to Vault</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let docs = [];
+let filtered = [];
+let selectedId = null;
+
+const FALLBACK = {
+  documents: [
+    { id:'doc-001', title:'Transformer Architecture Deep Dive', filename:'transformer-deep-dive.md', path:'~/research/notes/2026/transformer-deep-dive.md', tags:['research','transformers','architecture','ai'], summary:'Comprehensive notes on transformer architecture covering attention, positional encoding, training dynamics', wordCount:2847, lastModified:'2026-05-24T16:00:00Z', comments:[{id:'cmt-001',text:'Expand the section on why layer norm is applied before vs after attention sublayer',selection:'LayerNorm is applied',resolved:false,createdAt:'2026-05-25T10:00:00Z'}]},
+    { id:'doc-002', title:'Investment Thesis: AI Infrastructure Q2 2026', filename:'ai-infra-thesis-q2-2026.md', path:'~/research/notes/2026/ai-infra-thesis-q2-2026.md', tags:['investment','ai','infrastructure','thesis'], summary:'Analysis of AI chip stocks, datacenter REITs, and power infrastructure plays', wordCount:1823, lastModified:'2026-05-22T14:00:00Z', comments:[]},
+    { id:'doc-003', title:'Medicare Part B & D Planning Notes', filename:'medicare-planning-2027.md', path:'~/research/notes/health/medicare-planning-2027.md', tags:['health','medicare','benefits','planning'], summary:'IRMAA brackets, Part D changes, supplemental Medigap options', wordCount:942, lastModified:'2026-05-18T11:00:00Z', comments:[]}
+  ]
+};
+
+async function init() {
+  try {
+    const r = await fetch('../data/vault.json');
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    docs = data.documents || [];
+  } catch {
+    docs = FALLBACK.documents;
+  }
+  const stored = JSON.parse(localStorage.getItem('vault_docs') || '[]');
+  docs = [...docs, ...stored.filter(s => !docs.find(d => d.id === s.id))];
+  filtered = [...docs];
+  renderList();
+}
+
+function renderList() {
+  const q = document.getElementById('search').value.toLowerCase();
+  filtered = docs.filter(d => !q || d.title.toLowerCase().includes(q) || d.tags.some(t => t.includes(q)));
+  const el = document.getElementById('docList');
+  el.innerHTML = filtered.map(d => `
+    <div class="doc-item ${d.id===selectedId?'active':''}" onclick="selectDoc('${d.id}')">
+      <div class="doc-item-title">${d.title}</div>
+      <div class="doc-item-date">${fmt(d.lastModified)} · ${d.wordCount||'?'} words</div>
+      <div class="tags">${d.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function selectDoc(id) {
+  selectedId = id;
+  renderList();
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  const comments = d.comments || [];
+  document.getElementById('main').innerHTML = `
+    <div class="doc-header">
+      <div class="doc-title">${d.title}</div>
+      <div class="doc-meta">
+        <span>📁 ${d.path}</span>
+        <span>📝 ${d.wordCount||'?'} words</span>
+        <span>🕐 ${fmt(d.lastModified)}</span>
+      </div>
+      <div class="tags" style="margin-bottom:12px">${d.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+    <div class="section-title">Summary</div>
+    <div class="summary-box">${d.summary}</div>
+    <div class="section-title">Inline Comments (${comments.length})</div>
+    ${comments.length ? comments.map(c=>`
+      <div class="comment-item">
+        <div class="comment-selection">"${c.selection}"</div>
+        <div class="comment-text ${c.resolved?'comment-resolved':''}">${c.text}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:6px">${fmt(c.createdAt)} ${c.resolved?'· ✅ Resolved':''}</div>
+      </div>`).join('') : '<div class="no-comments">No comments yet. Highlight text in the document and add inline comments for the agent to act on.</div>'}
+  `;
+}
+
+function filterDocs() { renderList(); }
+function fmt(iso) { if(!iso) return ''; const d=new Date(iso); return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function saveDoc() {
+  const t = document.getElementById('newTitle').value.trim();
+  if (!t) return;
+  const newDoc = {
+    id: 'doc-' + Date.now(), title: t,
+    filename: document.getElementById('newFilename').value.trim(),
+    path: document.getElementById('newPath').value.trim(),
+    tags: document.getElementById('newTags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    summary: document.getElementById('newSummary').value.trim(),
+    wordCount: 0, lastModified: new Date().toISOString(), comments: []
+  };
+  docs.unshift(newDoc);
+  const stored = JSON.parse(localStorage.getItem('vault_docs') || '[]');
+  stored.unshift(newDoc);
+  localStorage.setItem('vault_docs', JSON.stringify(stored));
+  closeModal();
+  renderList();
+  selectDoc(newDoc.id);
+}
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤖 Agent Map</title>
+<style>
+  :root {
+    --bg: #08081a;
+    --surface: #0f0f28;
+    --card: #14143a;
+    --card-hover: #1a1a48;
+    --border: #252550;
+    --purple: #7c3aed;
+    --cyan: #0ea5e9;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --pink: #ec4899;
+    --slate: #64748b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* Header */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: color 0.2s; }
+  .back-link:hover { color: var(--text); }
+  .header-title { font-size: 20px; font-weight: 700; color: var(--text); flex: 1; }
+  .header-meta { font-size: 12px; color: var(--dim); }
+  .refresh-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  .refresh-btn:hover { color: var(--text); border-color: var(--purple); }
+
+  /* Tabs */
+  .tabs-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 0; }
+  .tab { padding: 12px 20px; font-size: 14px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; user-select: none; }
+  .tab.active { color: var(--purple); border-bottom-color: var(--purple); }
+  .tab:hover:not(.active) { color: var(--text); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Main */
+  .main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+
+  /* Agent Grid */
+  .agent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 1100px) { .agent-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 680px) { .agent-grid { grid-template-columns: 1fr; } }
+
+  .agent-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+    transition: all 0.2s;
+    cursor: pointer;
+    border-left: 4px solid var(--purple);
+  }
+  .agent-card:hover { background: var(--card-hover); border-color: #3a3a70; transform: translateY(-1px); }
+  .agent-card.expanded { background: var(--card-hover); }
+
+  .agent-card-top { padding: 16px 16px 12px; }
+  .agent-card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+  .agent-emoji { font-size: 2rem; line-height: 1; flex-shrink: 0; }
+  .agent-name-block { flex: 1; min-width: 0; }
+  .agent-name { font-size: 16px; font-weight: 700; color: var(--text); }
+  .agent-role { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  .agent-status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+  .status-badge.idle { background: rgba(100,116,139,0.2); color: var(--slate); }
+  .status-badge.active { background: rgba(16,185,129,0.15); color: var(--green); }
+  .status-badge.busy { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-dot.idle { background: var(--slate); }
+  .status-dot.active { background: var(--green); animation: pulse-green 1.5s infinite; }
+  .status-dot.busy { background: var(--amber); animation: pulse-amber 1.5s infinite; }
+  @keyframes pulse-green { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  @keyframes pulse-amber { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+  .last-active { font-size: 12px; color: var(--dim); margin-left: auto; }
+
+  .context-row { margin-bottom: 12px; }
+  .context-label { font-size: 11px; color: var(--dim); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .context-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .context-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .context-fill.low { background: var(--green); }
+  .context-fill.med { background: var(--amber); }
+  .context-fill.high { background: #ef4444; }
+
+  .agent-card-bottom { padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+  .skills-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .skill-pill { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.2); }
+  .skill-more { padding: 2px 8px; border-radius: 10px; font-size: 11px; color: var(--dim); background: var(--surface); border: 1px solid var(--border); }
+  .model-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(14,165,233,0.1); color: var(--cyan); border: 1px solid rgba(14,165,233,0.2); display: inline-block; }
+  .active-project { font-size: 11px; color: var(--amber); margin-top: 4px; }
+
+  /* Expanded section */
+  .agent-expanded { display: none; padding: 16px; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+  .agent-card.expanded .agent-expanded { display: block; }
+  .expanded-section { margin-bottom: 14px; }
+  .expanded-label { font-size: 11px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .expanded-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .expanded-notes { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .memory-files { display: flex; flex-wrap: wrap; gap: 6px; }
+  .memory-file { font-size: 11px; font-family: 'SF Mono', Consolas, monospace; padding: 3px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; color: var(--cyan); }
+  .recent-tasks { list-style: none; }
+  .recent-tasks li { font-size: 12px; color: var(--muted); padding: 3px 0; padding-left: 14px; position: relative; }
+  .recent-tasks li::before { content: '→'; position: absolute; left: 0; color: var(--dim); }
+
+  /* Skill Tree */
+  .tree-controls { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; }
+  .search-input { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 14px; width: 280px; }
+  .search-input::placeholder { color: var(--dim); }
+  .search-input:focus { outline: none; border-color: var(--purple); }
+
+  .tree-container { margin-bottom: 32px; overflow-x: auto; }
+  .tree-root { display: flex; flex-direction: column; align-items: center; }
+  .tree-root-node { background: linear-gradient(135deg, var(--purple), #5b21b6); color: white; padding: 10px 24px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-bottom: 0; }
+  .tree-connector-down { width: 2px; height: 24px; background: var(--border); }
+  .tree-agents-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .tree-agent-branch { display: flex; flex-direction: column; align-items: center; min-width: 150px; }
+  .tree-agent-node { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; border: 2px solid; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+  .tree-agent-node:hover { transform: scale(1.03); }
+  .tree-skills-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; width: 100%; }
+  .tree-skill-node { font-size: 11px; padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted); text-align: center; transition: all 0.2s; }
+  .tree-skill-node.highlighted { background: rgba(124,58,237,0.15); color: #a78bfa; border-color: rgba(124,58,237,0.3); }
+
+  /* Tree table */
+  .tree-table-section { margin-top: 24px; }
+  .section-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { text-align: left; padding: 10px 14px; color: var(--dim); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 12px 14px; border-bottom: 1px solid rgba(37,37,80,0.6); vertical-align: middle; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .table-skills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .table-agent-cell { display: flex; align-items: center; gap: 8px; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 18px; border-radius: 8px;
+    font-size: 13px; z-index: 100; display: none;
+    animation: slide-up 0.2s ease;
+  }
+  @keyframes slide-up { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a href="../index.html" class="back-link">← Console</a>
+  <h1 class="header-title">🤖 Agent Map</h1>
+  <span class="header-meta" id="last-updated">Loading...</span>
+  <button class="refresh-btn" onclick="refreshStatus()">↻ Refresh</button>
+</div>
+
+<div class="tabs-bar">
+  <div class="tab active" onclick="switchTab('grid')">⬜ Agent Grid</div>
+  <div class="tab" onclick="switchTab('tree')">🌲 Skill Tree</div>
+</div>
+
+<div class="main">
+  <!-- AGENT GRID TAB -->
+  <div id="tab-grid" class="tab-content active">
+    <div class="agent-grid" id="agent-grid"></div>
+  </div>
+
+  <!-- SKILL TREE TAB -->
+  <div id="tab-tree" class="tab-content">
+    <div class="tree-controls">
+      <input type="text" class="search-input" id="skill-search" placeholder="Filter by skill…" oninput="filterSkills(this.value)">
+      <span style="font-size:13px;color:var(--dim);" id="skill-count"></span>
+    </div>
+    <div class="tree-container">
+      <div class="tree-root">
+        <div class="tree-root-node">🧠 AI Command Center</div>
+        <div class="tree-connector-down"></div>
+        <div class="tree-agents-row" id="tree-agents-row"></div>
+      </div>
+    </div>
+    <div class="tree-table-section">
+      <div class="section-title">Agent Summary</div>
+      <table class="data-table" id="tree-table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Skills</th>
+            <th>Context</th>
+            <th>Status</th>
+            <th>Last Active</th>
+          </tr>
+        </thead>
+        <tbody id="tree-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEMO_AGENTS = [
+  { id:'researcher', name:'Researcher', emoji:'🔬', color:'#7c3aed', role:'Deep research, citations, paper reading, literature synthesis', status:'idle', lastActive:'2026-05-26T09:15:00Z', skills:['deep-research','paper-analysis','arxiv-monitor','summarization','citation-finder'], activeProject:null, contextLoad:12, model:'claude-sonnet-4-6', notes:'Primary research agent. Excellent at finding obscure papers.', memory:['arxiv_watchlist.md','reading_list.md'], recentTasks:['Summarized 5 papers on sparse attention','Built literature map for transformer efficiency'] },
+  { id:'builder', name:'Builder', emoji:'⚙️', color:'#0ea5e9', role:'Code generation, repo scaffolding, implementation, debugging', status:'idle', lastActive:'2026-05-26T08:30:00Z', skills:['code-gen','debugging','testing','refactoring','docker','ci-cd'], activeProject:'microapp-console', contextLoad:45, model:'claude-opus-4-7', notes:'Primary implementation agent. Handles complex multi-file changes well.', memory:['coding_standards.md','project_specs.md'], recentTasks:['Built microapp command center','Fixed authentication bug in API gateway'] },
+  { id:'quant', name:'Quant', emoji:'📈', color:'#10b981', role:'Finance modeling, economics analysis, market signal detection', status:'idle', lastActive:'2026-05-25T16:00:00Z', skills:['financial-analysis','portfolio-modeling','macro-research','data-analysis','python-quant'], activeProject:null, contextLoad:8, model:'claude-sonnet-4-6', notes:'Handles quantitative analysis. Good with pandas/numpy.', memory:['watchlist.json','portfolio_thesis.md'], recentTasks:['Analyzed sector rotation signals','Built ETF correlation matrix'] },
+  { id:'healthops', name:'HealthOps', emoji:'🏥', color:'#f59e0b', role:'Exercise planning, fall-risk assessment, Medicare/benefits research', status:'idle', lastActive:'2026-05-24T10:00:00Z', skills:['health-planning','fall-risk-assessment','medicare-research','exercise-programming','caregiver-logistics'], activeProject:null, contextLoad:5, model:'claude-haiku-4-5', notes:'Tracks health metrics, suggests exercise modifications.', memory:['health_baseline.md','medications.md'], recentTasks:['Created balance drill progression','Researched Medicare Part D changes'] },
+  { id:'tutor', name:'Tutor', emoji:'📚', color:'#ec4899', role:'Long-form curriculum, quizzes, concept explanation, learning paths', status:'idle', lastActive:'2026-05-25T20:00:00Z', skills:['curriculum-design','quiz-generation','concept-explanation','spaced-repetition','feynman-technique'], activeProject:'transformer-deep-dive', contextLoad:22, model:'claude-sonnet-4-6', notes:'Excellent at breaking down complex ML concepts.', memory:['learning_goals.md','current_curriculum.md'], recentTasks:['Generated quiz on attention mechanisms','Created transformer architecture learning path'] },
+  { id:'archivist', name:'Archivist', emoji:'🗄️', color:'#64748b', role:'Memory management, document indexing, knowledge graph maintenance', status:'idle', lastActive:'2026-05-26T06:00:00Z', skills:['document-indexing','memory-management','knowledge-graph','tagging','deduplication'], activeProject:null, contextLoad:3, model:'claude-haiku-4-5', notes:'Runs nightly to organize files, tag documents, keep memory clean.', memory:['index.md','MEMORY.md'], recentTasks:['Indexed 47 new documents','Merged 3 duplicate memory files'] }
+];
+
+let agents = [];
+
+async function loadAgents() {
+  try {
+    const res = await fetch('../data/agents.json');
+    const data = await res.json();
+    agents = data.agents;
+    const updated = new Date(data.updatedAt);
+    document.getElementById('last-updated').textContent = 'Updated: ' + updated.toLocaleString();
+  } catch {
+    agents = DEMO_AGENTS;
+    document.getElementById('last-updated').textContent = 'Demo data (no server)';
+  }
+  renderGrid();
+  renderTree();
+}
+
+function timeAgo(iso) {
+  const diff = Math.floor((Date.now() - new Date(iso)) / 60000);
+  if (diff < 1) return 'just now';
+  if (diff < 60) return diff + 'm ago';
+  const h = Math.floor(diff / 60);
+  if (h < 24) return h + 'h ago';
+  return Math.floor(h / 24) + 'd ago';
+}
+
+function contextClass(pct) {
+  if (pct < 30) return 'low';
+  if (pct < 60) return 'med';
+  return 'high';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('agent-grid');
+  grid.innerHTML = agents.map(a => {
+    const skillPills = a.skills.slice(0,3).map(s => `<span class="skill-pill">${s}</span>`).join('');
+    const moreCount = a.skills.length - 3;
+    const moreSpan = moreCount > 0 ? `<span class="skill-more">+${moreCount}</span>` : '';
+    const projLine = a.activeProject ? `<div class="active-project">📁 ${a.activeProject}</div>` : '';
+    const allSkills = a.skills.map(s => `<span class="skill-pill">${s}</span>`).join('');
+    const memFiles = (a.memory || []).map(m => `<span class="memory-file">${m}</span>`).join('');
+    const tasks = (a.recentTasks || []).map(t => `<li>${t}</li>`).join('');
+    return `
+    <div class="agent-card" id="card-${a.id}" style="border-left-color: ${a.color}" onclick="toggleCard('${a.id}')">
+      <div class="agent-card-top">
+        <div class="agent-card-header">
+          <span class="agent-emoji">${a.emoji}</span>
+          <div class="agent-name-block">
+            <div class="agent-name">${a.name}</div>
+            <div class="agent-role">${a.role}</div>
+          </div>
+        </div>
+        <div class="agent-status-row">
+          <span class="status-badge ${a.status}"><span class="status-dot ${a.status}"></span>${a.status}</span>
+          <span class="last-active">${timeAgo(a.lastActive)}</span>
+        </div>
+        <div class="context-row">
+          <div class="context-label"><span>Context load</span><span>${a.contextLoad}%</span></div>
+          <div class="context-bar"><div class="context-fill ${contextClass(a.contextLoad)}" style="width:${a.contextLoad}%"></div></div>
+        </div>
+      </div>
+      <div class="agent-card-bottom">
+        <div class="skills-row">${skillPills}${moreSpan}</div>
+        ${projLine}
+        <div style="margin-top:6px"><span class="model-badge">${a.model}</span></div>
+      </div>
+      <div class="agent-expanded">
+        <div class="expanded-section">
+          <div class="expanded-label">All Skills</div>
+          <div class="expanded-skills">${allSkills}</div>
+        </div>
+        <div class="expanded-section">
+          <div class="expanded-label">Notes</div>
+          <div class="expanded-notes">${a.notes || '—'}</div>
+        </div>
+        <div class="expanded-section">
+          <div class="expanded-label">Memory Files</div>
+          <div class="memory-files">${memFiles || '<span style="color:var(--dim);font-size:12px">None</span>'}</div>
+        </div>
+        <div class="expanded-section">
+          <div class="expanded-label">Recent Tasks</div>
+          <ul class="recent-tasks">${tasks || '<li style="color:var(--dim)">No recent tasks</li>'}</ul>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(id) {
+  const card = document.getElementById('card-' + id);
+  card.classList.toggle('expanded');
+}
+
+function renderTree() {
+  const row = document.getElementById('tree-agents-row');
+  row.innerHTML = agents.map(a => {
+    const topSkills = a.skills.slice(0, 4);
+    const skillNodes = topSkills.map(s => `<div class="tree-skill-node" data-skill="${s}">${s}</div>`).join('');
+    return `
+    <div class="tree-agent-branch">
+      <div class="tree-connector-down"></div>
+      <div class="tree-agent-node" style="color:${a.color};border-color:${a.color};background:${a.color}18">
+        ${a.emoji} ${a.name}
+      </div>
+      <div class="tree-skills-list">${skillNodes}</div>
+    </div>`;
+  }).join('');
+
+  // Table
+  const tbody = document.getElementById('tree-tbody');
+  tbody.innerHTML = agents.map(a => `
+    <tr>
+      <td><div class="table-agent-cell"><span style="color:${a.color}">${a.emoji}</span> <strong>${a.name}</strong></div></td>
+      <td><div class="table-skills">${a.skills.slice(0,4).map(s => `<span class="skill-pill" data-skill="${s}">${s}</span>`).join('')}${a.skills.length > 4 ? `<span class="skill-more">+${a.skills.length-4}</span>` : ''}</div></td>
+      <td>
+        <div class="context-bar" style="width:80px"><div class="context-fill ${contextClass(a.contextLoad)}" style="width:${a.contextLoad}%"></div></div>
+        <span style="font-size:11px;color:var(--dim)">${a.contextLoad}%</span>
+      </td>
+      <td><span class="status-badge ${a.status}"><span class="status-dot ${a.status}"></span>${a.status}</span></td>
+      <td style="color:var(--muted);font-size:13px">${timeAgo(a.lastActive)}</td>
+    </tr>`).join('');
+
+  updateSkillCount();
+}
+
+function filterSkills(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.tree-skill-node, .skill-pill').forEach(el => {
+    const skill = (el.dataset.skill || el.textContent).toLowerCase();
+    if (!q || skill.includes(q)) {
+      el.classList.toggle('highlighted', !!q && skill.includes(q));
+      el.style.opacity = '1';
+    } else {
+      el.classList.remove('highlighted');
+      el.style.opacity = '0.25';
+    }
+  });
+  updateSkillCount(q);
+}
+
+function updateSkillCount(q) {
+  const allSkills = new Set(agents.flatMap(a => a.skills));
+  const matched = q ? [...allSkills].filter(s => s.toLowerCase().includes(q)) : [...allSkills];
+  document.getElementById('skill-count').textContent = matched.length + ' skills across ' + agents.length + ' agents';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['grid','tree'][i] === name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function refreshStatus() {
+  document.getElementById('last-updated').textContent = 'Refreshed: ' + new Date().toLocaleTimeString();
+  showToast('Status refreshed');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+loadAgents();
+</script>
+</body>
+</html>

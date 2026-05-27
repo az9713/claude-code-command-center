@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Compiler — AI Command Center</title>
+<style>
+  :root {
+    --bg: #08081a; --surface: #0f0f28; --card: #14143a; --card-hover: #1a1a48;
+    --border: #252550; --accent: #ec4899; --accent-light: #f472b6;
+    --accent2: #0ea5e9; --text: #e2e8f0; --text-muted: #94a3b8; --text-dim: #64748b;
+    --success: #10b981; --warning: #f59e0b; --error: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .back-link {
+    color: var(--text-dim); text-decoration: none; font-size: 0.8rem;
+    border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.6rem; transition: all 0.15s;
+  }
+  .back-link:hover { color: var(--accent-light); border-color: var(--accent); }
+  .page-title { font-size: 1.05rem; font-weight: 700; }
+
+  .layout { display: flex; flex: 1; min-height: 0; }
+
+  /* Sidebar */
+  aside {
+    width: 240px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-header { padding: 1rem; border-bottom: 1px solid var(--border); }
+  .sidebar-header h3 { font-size: 0.78rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.6rem; }
+  .btn-sm {
+    width: 100%; background: var(--accent); color: white; border: none; border-radius: 6px;
+    padding: 0.45rem 0.75rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .btn-sm:hover { background: var(--accent-light); }
+  .paper-list { flex: 1; overflow-y: auto; padding: 0.5rem; }
+  .paper-item {
+    padding: 0.6rem 0.75rem; border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    border: 1px solid transparent; margin-bottom: 0.25rem;
+  }
+  .paper-item:hover { background: var(--card-hover); border-color: var(--border); }
+  .paper-item.active { background: var(--card); border-color: var(--accent); }
+  .paper-item-title { font-size: 0.8rem; font-weight: 600; line-height: 1.35; margin-bottom: 0.2rem; }
+  .paper-item-meta { font-size: 0.7rem; color: var(--text-dim); }
+  .paper-status { display: inline-block; font-size: 0.62rem; background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); border-radius: 4px; padding: 0.05rem 0.35rem; margin-left: 0.3rem; }
+
+  /* Main content */
+  .main-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* Tabs */
+  .tabs-bar {
+    display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem; overflow-x: auto; gap: 0; flex-shrink: 0;
+  }
+  .tab {
+    padding: 0.75rem 1.1rem; font-size: 0.8rem; cursor: pointer; white-space: nowrap;
+    color: var(--text-dim); border-bottom: 2px solid transparent; transition: all 0.15s;
+    background: none; border-top: none; border-left: none; border-right: none;
+    font-family: inherit;
+  }
+  .tab:hover { color: var(--text-muted); }
+  .tab.active { color: var(--accent-light); border-bottom-color: var(--accent); }
+
+  /* Tab panels */
+  .tab-panel { display: none; padding: 1.5rem; flex: 1; }
+  .tab-panel.active { display: block; }
+
+  /* Overview */
+  .paper-header { margin-bottom: 1.5rem; }
+  .paper-main-title { font-size: 1.3rem; font-weight: 700; line-height: 1.35; margin-bottom: 0.5rem; }
+  .paper-authors { font-size: 0.83rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+  .meta-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .meta-pill { font-size: 0.72rem; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.2rem 0.55rem; color: var(--text-muted); }
+  .meta-pill a { color: var(--accent-light); text-decoration: none; }
+  .meta-pill a:hover { text-decoration: underline; }
+  .abstract-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+  .abstract-box h4 { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.6rem; }
+  .abstract-text { font-size: 0.83rem; color: var(--text-muted); line-height: 1.7; }
+
+  /* Claims */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-dim); }
+  .btn-add { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.75rem; cursor: pointer; color: var(--text-muted); transition: all 0.15s; font-family: inherit; }
+  .btn-add:hover { border-color: var(--accent); color: var(--accent-light); }
+  .claim-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 0.75rem; }
+  .claim-top { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.4rem; }
+  .support-badge { font-size: 0.65rem; font-weight: 700; border-radius: 4px; padding: 0.15rem 0.45rem; white-space: nowrap; margin-top: 2px; }
+  .support-strong { background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+  .support-moderate { background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); }
+  .support-weak { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); }
+  .claim-text { font-size: 0.85rem; line-height: 1.55; flex: 1; }
+  .claim-notes { font-size: 0.77rem; color: var(--text-dim); margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
+
+  /* Math */
+  .math-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 0.75rem; }
+  .math-name { font-size: 0.82rem; font-weight: 700; margin-bottom: 0.6rem; }
+  .math-formula {
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.85rem;
+    color: var(--accent-light); overflow-x: auto; margin-bottom: 0.6rem;
+    white-space: pre;
+  }
+  .math-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 0.35rem; }
+  .math-notes { font-size: 0.76rem; color: var(--text-dim); font-style: italic; }
+
+  /* Architecture */
+  .arch-textarea {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 0.83rem; padding: 1rem; line-height: 1.7;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    resize: vertical; min-height: 180px; outline: none; transition: border 0.15s;
+  }
+  .arch-textarea:focus { border-color: var(--accent); }
+  .save-hint { font-size: 0.72rem; color: var(--text-dim); margin-top: 0.4rem; }
+
+  /* Implementation */
+  .impl-steps { list-style: none; counter-reset: step-counter; }
+  .impl-step {
+    counter-increment: step-counter; display: flex; gap: 0.75rem; align-items: flex-start;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+  }
+  .impl-step:last-child { border-bottom: none; }
+  .impl-step::before {
+    content: counter(step-counter); flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 50%; background: rgba(236,72,153,0.15);
+    border: 1px solid rgba(236,72,153,0.4); color: var(--accent-light);
+    font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .impl-text { font-size: 0.83rem; line-height: 1.55; }
+  .missing-list { margin-top: 1.5rem; }
+  .missing-item { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.45rem 0; font-size: 0.82rem; color: var(--text-muted); }
+  .missing-item::before { content: '⚠'; font-size: 0.75rem; margin-top: 1px; flex-shrink: 0; }
+
+  /* Checklist */
+  .progress-bar-wrap { background: var(--border); border-radius: 99px; height: 6px; margin-bottom: 1.25rem; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.4s; }
+  .progress-label { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+  .checklist-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.55rem 0; border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: color 0.15s;
+  }
+  .checklist-item:last-child { border-bottom: none; }
+  .checklist-item input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .checklist-item label { font-size: 0.83rem; cursor: pointer; flex: 1; }
+  .checklist-item.checked label { color: var(--text-dim); text-decoration: line-through; }
+
+  /* Ideas / Questions */
+  .idea-list { list-style: none; }
+  .idea-item {
+    display: flex; align-items: flex-start; gap: 0.6rem;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+  }
+  .idea-item:last-child { border-bottom: none; }
+  .idea-bullet { color: var(--accent-light); flex-shrink: 0; margin-top: 2px; font-size: 0.85rem; }
+  .idea-text { font-size: 0.83rem; line-height: 1.55; }
+
+  .add-form { display: none; margin-top: 1rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; }
+  .add-form.open { display: block; }
+  .add-form input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); padding: 0.5rem 0.75rem; font-size: 0.82rem; font-family: inherit; outline: none; margin-bottom: 0.6rem; }
+  .add-form input:focus { border-color: var(--accent); }
+  .add-form-actions { display: flex; gap: 0.5rem; }
+  .btn-xs { background: var(--accent); color: white; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.75rem; cursor: pointer; font-family: inherit; }
+  .btn-xs.secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+
+  /* Export modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; width: 90%; max-width: 640px; max-height: 80vh; display: flex; flex-direction: column; }
+  .modal h2 { font-size: 0.95rem; margin-bottom: 1rem; }
+  .modal pre { flex: 1; overflow-y: auto; background: rgba(0,0,0,0.4); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: 'SF Mono','Fira Code',Consolas,monospace; font-size: 0.75rem; color: var(--text-muted); white-space: pre-wrap; margin-bottom: 1rem; }
+  .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+  .btn-modal { background: var(--accent); color: white; border: none; border-radius: 6px; padding: 0.45rem 1rem; font-size: 0.8rem; cursor: pointer; }
+  .btn-modal.secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 0.65rem 1.1rem; font-size: 0.8rem; z-index: 200; transform: translateY(80px); opacity: 0; transition: all 0.3s; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a href="../index.html" class="back-link">← Console</a>
+    <span class="page-title">🔬 Paper Compiler</span>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button class="btn-sm" style="width:auto;background:var(--card);color:var(--text-muted);border:1px solid var(--border);" onclick="openExport()">⬇ Export Markdown</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="sidebar-header">
+      <h3>Papers</h3>
+      <button class="btn-sm" onclick="alert('Add a paper title to paper.json history, then ask the Researcher agent to analyze it.')">+ New Analysis</button>
+    </div>
+    <div class="paper-list" id="paper-list"></div>
+  </aside>
+
+  <div class="main-content">
+    <div class="tabs-bar" id="tabs-bar">
+      <button class="tab active" onclick="switchTab(0)">Overview</button>
+      <button class="tab" onclick="switchTab(1)">Claims</button>
+      <button class="tab" onclick="switchTab(2)">Math</button>
+      <button class="tab" onclick="switchTab(3)">Architecture</button>
+      <button class="tab" onclick="switchTab(4)">Implementation</button>
+      <button class="tab" onclick="switchTab(5)">Checklist</button>
+      <button class="tab" onclick="switchTab(6)">Project Ideas</button>
+      <button class="tab" onclick="switchTab(7)">Open Questions</button>
+    </div>
+
+    <!-- Tab 0: Overview -->
+    <div class="tab-panel active" id="panel-0">
+      <div id="overview-content">Loading…</div>
+    </div>
+
+    <!-- Tab 1: Claims -->
+    <div class="tab-panel" id="panel-1">
+      <div class="section-header">
+        <span class="section-title">Claims</span>
+        <button class="btn-add" onclick="toggleAddForm('claims-form')">+ Add Claim</button>
+      </div>
+      <div id="claims-list"></div>
+      <div class="add-form" id="claims-form">
+        <input type="text" id="new-claim-text" placeholder="Claim text…">
+        <select id="new-claim-support" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:0.5rem 0.75rem;font-size:0.82rem;font-family:inherit;outline:none;margin-bottom:0.6rem;">
+          <option value="strong">Strong support</option>
+          <option value="moderate" selected>Moderate support</option>
+          <option value="weak">Weak support</option>
+        </select>
+        <input type="text" id="new-claim-notes" placeholder="Notes…">
+        <div class="add-form-actions">
+          <button class="btn-xs" onclick="addClaim()">Add</button>
+          <button class="btn-xs secondary" onclick="toggleAddForm('claims-form')">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Math -->
+    <div class="tab-panel" id="panel-2">
+      <div class="section-header">
+        <span class="section-title">Mathematical Objects</span>
+      </div>
+      <div id="math-list"></div>
+    </div>
+
+    <!-- Tab 3: Architecture -->
+    <div class="tab-panel" id="panel-3">
+      <div class="section-header">
+        <span class="section-title">Architecture Notes</span>
+        <button class="btn-add" onclick="saveArch()">Save</button>
+      </div>
+      <textarea class="arch-textarea" id="arch-textarea" placeholder="Architecture description…"></textarea>
+      <p class="save-hint">Changes saved to localStorage. Ask agent to sync to paper.json.</p>
+    </div>
+
+    <!-- Tab 4: Implementation -->
+    <div class="tab-panel" id="panel-4">
+      <div class="section-header">
+        <span class="section-title">Implementation Sketch</span>
+      </div>
+      <ol class="impl-steps" id="impl-steps"></ol>
+      <div class="missing-list">
+        <div class="section-header" style="margin-top:1.5rem;">
+          <span class="section-title">Missing Details</span>
+        </div>
+        <div id="missing-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Checklist -->
+    <div class="tab-panel" id="panel-5">
+      <div class="section-header">
+        <span class="section-title">Reproduction Checklist</span>
+      </div>
+      <p class="progress-label" id="checklist-label">0 / 0 complete</p>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+      <div id="checklist-items"></div>
+    </div>
+
+    <!-- Tab 6: Project Ideas -->
+    <div class="tab-panel" id="panel-6">
+      <div class="section-header">
+        <span class="section-title">Project Ideas</span>
+        <button class="btn-add" onclick="toggleAddForm('ideas-form')">+ Add Idea</button>
+      </div>
+      <ul class="idea-list" id="ideas-list"></ul>
+      <div class="add-form" id="ideas-form">
+        <input type="text" id="new-idea" placeholder="Project idea…">
+        <div class="add-form-actions">
+          <button class="btn-xs" onclick="addIdea()">Add</button>
+          <button class="btn-xs secondary" onclick="toggleAddForm('ideas-form')">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 7: Open Questions -->
+    <div class="tab-panel" id="panel-7">
+      <div class="section-header">
+        <span class="section-title">Open Questions</span>
+        <button class="btn-add" onclick="toggleAddForm('questions-form')">+ Add Question</button>
+      </div>
+      <ul class="idea-list" id="questions-list"></ul>
+      <div class="add-form" id="questions-form">
+        <input type="text" id="new-question" placeholder="Open question…">
+        <div class="add-form-actions">
+          <button class="btn-xs" onclick="addQuestion()">Add</button>
+          <button class="btn-xs secondary" onclick="toggleAddForm('questions-form')">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="export-modal" onclick="if(event.target===this)closeExport()">
+  <div class="modal">
+    <h2>📄 Export to Markdown</h2>
+    <pre id="export-content"></pre>
+    <div class="modal-actions">
+      <button class="btn-modal secondary" onclick="closeExport()">Close</button>
+      <button class="btn-modal" onclick="copyExport()">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEMO_PAPER = {
+  currentPaper: {
+    id:'paper-001', title:'Attention Is All You Need',
+    authors:['Vaswani','Shazeer','Parmar','Uszkoreit','Jones','Gomez','Kaiser','Polosukhin'],
+    year:'2017', venue:'NeurIPS', arxivId:'1706.03762', status:'analyzed',
+    abstract:'The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.',
+    claims:[
+      { id:'c1', text:'Attention mechanisms alone are sufficient for sequence-to-sequence tasks', support:'strong', notes:'Validated by overwhelming empirical evidence since 2017' },
+      { id:'c2', text:'Multi-head attention with h=8 heads is optimal for machine translation', support:'weak', notes:'Specific to their compute budget. Modern models use different ratios.' },
+      { id:'c3', text:'Sine/cosine positional encodings generalize to longer sequences', support:'moderate', notes:'Modern models often prefer RoPE or learned encodings.' }
+    ],
+    mathObjects:[
+      { name:'Scaled Dot-Product Attention', latex:'Attention(Q,K,V) = softmax(QK^T / sqrt(d_k)) * V', description:'Core attention computation. Division by sqrt(d_k) prevents softmax saturation.', notes:'sqrt(d_k) scaling is crucial — without it, gradients vanish in deep stacks.' },
+      { name:'Multi-Head Attention', latex:'MultiHead(Q,K,V) = Concat(head_1,...,head_h) * W^O\nhead_i = Attention(Q*W_i^Q, K*W_i^K, V*W_i^V)', description:'h parallel attention heads, each projecting to lower dimension d_k = d_model / h', notes:'Allows attending to different representation subspaces simultaneously.' },
+      { name:'Positional Encoding', latex:'PE(pos, 2i)   = sin(pos / 10000^(2i/d_model))\nPE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))', description:'Sine/cosine at different frequencies encode sequence position.', notes:'Modern work prefers RoPE (Rotary Position Embeddings) or ALiBi.' }
+    ],
+    architectureNotes:'Encoder: 6 layers, each with multi-head self-attention + feedforward. Decoder: same but with additional cross-attention to encoder output. FFN hidden dim = 4 × d_model = 2048. LayerNorm applied before each sublayer (Pre-LN in modern variants).',
+    implementationSketch:'1. Embed tokens + add positional encoding\n2. Stack N encoder blocks: LN → MHA → LN → FFN\n3. Stack N decoder blocks: LN → Masked MHA → LN → Cross-MHA → LN → FFN\n4. Linear + softmax output head\n5. Train with label smoothing 0.1, Adam with warmup schedule',
+    missingDetails:['Dropout rates not fully specified in ablation context','Learning rate schedule warmup formula','Beam search hyperparameters for inference'],
+    reproductionChecklist:[
+      { item:'Tokenization (BPE 37k vocab)', done:false },
+      { item:'Positional encoding', done:false },
+      { item:'Multi-head attention', done:false },
+      { item:'Feedforward sublayer', done:false },
+      { item:'Encoder stack (6 layers)', done:false },
+      { item:'Decoder stack (6 layers)', done:false },
+      { item:'Output projection + softmax', done:false },
+      { item:'Label smoothing loss', done:false },
+      { item:'Warmup learning rate schedule', done:false },
+      { item:'Beam search decoding', done:false }
+    ],
+    projectIdeas:['Implement transformer from scratch in pure NumPy','Compare RoPE vs sinusoidal vs learned position encodings on a toy task','Build tiny GPT on Shakespeare dataset (Karpathy-style)','Implement sparse attention variant and benchmark vs dense'],
+    openQuestions:['Why does h=8 heads outperform h=1? What is each head learning?','How does the model handle sequences longer than training length?','What is the computational bottleneck — attention or feedforward?','How does label smoothing interact with beam search quality?'],
+    analyzedAt:'2026-05-26T08:00:00Z'
+  },
+  history:[{ id:'paper-000', title:'BERT: Pre-training of Deep Bidirectional Transformers', authors:['Devlin','Chang','Lee','Toutanova'], year:'2018', status:'analyzed', analyzedAt:'2026-05-10T10:00:00Z' }]
+};
+
+let paperData = DEMO_PAPER;
+let currentPaper = null;
+let checks = {};
+let extraClaims = [];
+let extraIdeas = [];
+let extraQuestions = [];
+
+async function loadData() {
+  try {
+    const r = await fetch('../data/paper.json');
+    if (!r.ok) throw new Error();
+    paperData = await r.json();
+  } catch { /* use demo */ }
+  currentPaper = paperData.currentPaper;
+  loadLocalStorage();
+  renderSidebar();
+  renderAll();
+}
+
+function loadLocalStorage() {
+  const storedChecks = localStorage.getItem('paper-checks-' + (currentPaper?.id||''));
+  if (storedChecks) checks = JSON.parse(storedChecks);
+  else { checks = {}; currentPaper?.reproductionChecklist?.forEach((item,i) => { checks[i] = item.done; }); }
+  extraClaims = JSON.parse(localStorage.getItem('paper-claims-' + (currentPaper?.id||'')) || '[]');
+  extraIdeas = JSON.parse(localStorage.getItem('paper-ideas-' + (currentPaper?.id||'')) || '[]');
+  extraQuestions = JSON.parse(localStorage.getItem('paper-questions-' + (currentPaper?.id||'')) || '[]');
+}
+
+function renderSidebar() {
+  const list = document.getElementById('paper-list');
+  list.innerHTML = '';
+  const addItem = (id, title, authors, year, status, isCurrent) => {
+    const div = document.createElement('div');
+    div.className = 'paper-item' + (isCurrent ? ' active' : '');
+    div.innerHTML = `<div class="paper-item-title">${title}<span class="paper-status">${status}</span></div><div class="paper-item-meta">${authors[0]} et al. · ${year}</div>`;
+    div.onclick = () => { /* in full version, would switch paper */ showToast('Multiple paper switching coming soon.'); };
+    list.appendChild(div);
+  };
+  if (currentPaper) addItem(currentPaper.id, currentPaper.title, currentPaper.authors, currentPaper.year, currentPaper.status, true);
+  paperData.history?.forEach(p => addItem(p.id, p.title, p.authors, p.year, p.status, false));
+}
+
+function renderAll() {
+  if (!currentPaper) return;
+  renderOverview();
+  renderClaims();
+  renderMath();
+  renderArch();
+  renderImpl();
+  renderChecklist();
+  renderIdeas();
+  renderQuestions();
+}
+
+function renderOverview() {
+  const p = currentPaper;
+  document.getElementById('overview-content').innerHTML = `
+    <div class="paper-header">
+      <div class="paper-main-title">${p.title}</div>
+      <div class="paper-authors">${p.authors.join(', ')}</div>
+      <div class="meta-pills">
+        <span class="meta-pill">${p.year}</span>
+        <span class="meta-pill">${p.venue || ''}</span>
+        ${p.arxivId ? `<span class="meta-pill">arXiv: <a href="https://arxiv.org/abs/${p.arxivId}" target="_blank">${p.arxivId}</a></span>` : ''}
+        <span class="meta-pill" style="color:var(--success);background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);">${p.status}</span>
+      </div>
+      <div class="abstract-box">
+        <h4>Abstract</h4>
+        <p class="abstract-text">${p.abstract}</p>
+      </div>
+    </div>
+  `;
+}
+
+function renderClaims() {
+  const allClaims = [...(currentPaper.claims||[]), ...extraClaims];
+  const list = document.getElementById('claims-list');
+  list.innerHTML = allClaims.map(c => `
+    <div class="claim-card">
+      <div class="claim-top">
+        <span class="support-badge support-${c.support}">${c.support}</span>
+        <span class="claim-text">${c.text}</span>
+      </div>
+      ${c.notes ? `<div class="claim-notes">${c.notes}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderMath() {
+  document.getElementById('math-list').innerHTML = (currentPaper.mathObjects||[]).map(m => `
+    <div class="math-card">
+      <div class="math-name">${m.name}</div>
+      <div class="math-formula">${m.latex}</div>
+      <div class="math-desc">${m.description}</div>
+      ${m.notes ? `<div class="math-notes">💡 ${m.notes}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderArch() {
+  const saved = localStorage.getItem('paper-arch-' + currentPaper.id);
+  document.getElementById('arch-textarea').value = saved || currentPaper.architectureNotes || '';
+}
+
+function renderImpl() {
+  const steps = (currentPaper.implementationSketch||'').split('\n').filter(Boolean);
+  document.getElementById('impl-steps').innerHTML = steps.map(s => {
+    const text = s.replace(/^\d+\.\s*/, '');
+    return `<li class="impl-step"><span class="impl-text">${text}</span></li>`;
+  }).join('');
+  document.getElementById('missing-list').innerHTML = (currentPaper.missingDetails||[]).map(m =>
+    `<div class="missing-item">${m}</div>`
+  ).join('');
+}
+
+function renderChecklist() {
+  const items = currentPaper.reproductionChecklist || [];
+  const done = items.filter((_,i) => checks[i]).length;
+  const pct = items.length ? Math.round(done/items.length*100) : 0;
+  document.getElementById('checklist-label').textContent = `${done} / ${items.length} complete (${pct}%)`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('checklist-items').innerHTML = items.map((item,i) => `
+    <div class="checklist-item ${checks[i] ? 'checked' : ''}" onclick="toggleCheck(${i})">
+      <input type="checkbox" ${checks[i] ? 'checked' : ''} onclick="event.stopPropagation();toggleCheck(${i})">
+      <label>${item.item}</label>
+    </div>
+  `).join('');
+}
+
+function renderIdeas() {
+  const all = [...(currentPaper.projectIdeas||[]), ...extraIdeas];
+  document.getElementById('ideas-list').innerHTML = all.map(idea =>
+    `<li class="idea-item"><span class="idea-bullet">▸</span><span class="idea-text">${idea}</span></li>`
+  ).join('');
+}
+
+function renderQuestions() {
+  const all = [...(currentPaper.openQuestions||[]), ...extraQuestions];
+  document.getElementById('questions-list').innerHTML = all.map(q =>
+    `<li class="idea-item"><span class="idea-bullet">?</span><span class="idea-text">${q}</span></li>`
+  ).join('');
+}
+
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===n));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===n));
+}
+
+function toggleAddForm(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function addClaim() {
+  const text = document.getElementById('new-claim-text').value.trim();
+  if (!text) return;
+  const claim = { id:'lc-'+Date.now(), text, support: document.getElementById('new-claim-support').value, notes: document.getElementById('new-claim-notes').value.trim() };
+  extraClaims.push(claim);
+  localStorage.setItem('paper-claims-'+currentPaper.id, JSON.stringify(extraClaims));
+  document.getElementById('new-claim-text').value='';
+  document.getElementById('new-claim-notes').value='';
+  toggleAddForm('claims-form');
+  renderClaims();
+  showToast('Claim added. Ask agent to sync to paper.json.');
+}
+
+function addIdea() {
+  const text = document.getElementById('new-idea').value.trim();
+  if (!text) return;
+  extraIdeas.push(text);
+  localStorage.setItem('paper-ideas-'+currentPaper.id, JSON.stringify(extraIdeas));
+  document.getElementById('new-idea').value='';
+  toggleAddForm('ideas-form');
+  renderIdeas();
+  showToast('Idea added. Ask agent to sync to paper.json.');
+}
+
+function addQuestion() {
+  const text = document.getElementById('new-question').value.trim();
+  if (!text) return;
+  extraQuestions.push(text);
+  localStorage.setItem('paper-questions-'+currentPaper.id, JSON.stringify(extraQuestions));
+  document.getElementById('new-question').value='';
+  toggleAddForm('questions-form');
+  renderQuestions();
+  showToast('Question added. Ask agent to sync to paper.json.');
+}
+
+function toggleCheck(i) {
+  checks[i] = !checks[i];
+  localStorage.setItem('paper-checks-'+currentPaper.id, JSON.stringify(checks));
+  renderChecklist();
+}
+
+function saveArch() {
+  const val = document.getElementById('arch-textarea').value;
+  localStorage.setItem('paper-arch-'+currentPaper.id, val);
+  showToast('Architecture saved to localStorage. Ask agent to sync to paper.json.');
+}
+
+function openExport() {
+  const p = currentPaper;
+  const archVal = localStorage.getItem('paper-arch-'+p.id) || p.architectureNotes || '';
+  const allClaims = [...(p.claims||[]), ...extraClaims];
+  const allIdeas = [...(p.projectIdeas||[]), ...extraIdeas];
+  const allQs = [...(p.openQuestions||[]), ...extraQuestions];
+  const checkDone = (p.reproductionChecklist||[]).filter((_,i)=>checks[i]).length;
+  const md = `# ${p.title}
+**Authors:** ${p.authors.join(', ')} · ${p.year} · ${p.venue||''}${p.arxivId ? ` · [arXiv:${p.arxivId}](https://arxiv.org/abs/${p.arxivId})` : ''}
+
+## Abstract
+${p.abstract}
+
+## Claims
+${allClaims.map(c=>`- **[${c.support}]** ${c.text}${c.notes ? `\n  - *${c.notes}*` : ''}`).join('\n')}
+
+## Mathematical Objects
+${(p.mathObjects||[]).map(m=>`### ${m.name}\n\`\`\`\n${m.latex}\n\`\`\`\n${m.description}${m.notes ? `\n> ${m.notes}` : ''}`).join('\n\n')}
+
+## Architecture
+${archVal}
+
+## Implementation Sketch
+${(p.implementationSketch||'').split('\n').filter(Boolean).join('\n')}
+
+### Missing Details
+${(p.missingDetails||[]).map(m=>`- ⚠ ${m}`).join('\n')}
+
+## Reproduction Checklist (${checkDone}/${(p.reproductionChecklist||[]).length})
+${(p.reproductionChecklist||[]).map((item,i)=>`- [${checks[i]?'x':' '}] ${item.item}`).join('\n')}
+
+## Project Ideas
+${allIdeas.map(i=>`- ${i}`).join('\n')}
+
+## Open Questions
+${allQs.map(q=>`- ${q}`).join('\n')}
+
+---
+*Analyzed: ${new Date(p.analyzedAt).toLocaleDateString()}*`;
+  document.getElementById('export-content').textContent = md;
+  document.getElementById('export-modal').classList.add('open');
+}
+
+function closeExport() { document.getElementById('export-modal').classList.remove('open'); }
+function copyExport() {
+  navigator.clipboard.writeText(document.getElementById('export-content').textContent);
+  showToast('✓ Copied to clipboard');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+loadData();
+</script>
+</body>
+</html>

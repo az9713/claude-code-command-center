@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Command Center</title>
+<style>
+  :root {
+    --bg: #08081a;
+    --surface: #0f0f28;
+    --card: #14143a;
+    --card-hover: #1a1a48;
+    --border: #252550;
+    --accent: #7c3aed;
+    --accent-light: #9d5eff;
+    --accent2: #0ea5e9;
+    --accent3: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .logo { display: flex; align-items: center; gap: 0.75rem; }
+  .logo-icon {
+    font-size: 1.6rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo-text h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+  .logo-text p { font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 1px; }
+  .header-right { text-align: right; }
+  #clock { font-size: 1.4rem; font-weight: 600; font-family: 'SF Mono', 'Fira Code', Consolas, monospace; color: var(--accent-light); }
+  #date-display { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+
+  main { flex: 1; padding: 2rem; max-width: 1400px; margin: 0 auto; width: 100%; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .app-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-decoration: none;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    position: relative;
+    transition: all 0.2s ease;
+    overflow: hidden;
+  }
+  .app-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent-color, var(--accent));
+    border-radius: 12px 12px 0 0;
+  }
+  .app-card:hover {
+    background: var(--card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px var(--card-accent-color, var(--accent)), 0 0 20px -4px var(--card-accent-color, var(--accent));
+    border-color: transparent;
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-emoji { font-size: 2rem; line-height: 1; }
+  .card-badges { display: flex; gap: 0.4rem; align-items: center; }
+  .stub-badge {
+    font-size: 0.65rem;
+    background: #2a2a3e;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.45rem;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .stat-badge {
+    font-size: 0.7rem;
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    color: var(--card-accent-color, var(--accent));
+    background: rgba(124, 58, 237, 0.1);
+    border: 1px solid rgba(124, 58, 237, 0.2);
+    padding: 0.2rem 0.5rem;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .card-title { font-size: 0.95rem; font-weight: 700; margin-top: 0.25rem; }
+  .card-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* Status bar */
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.85rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .status-bar-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.25rem; }
+  .agent-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 0.25rem 0.7rem 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    cursor: default;
+  }
+  .agent-pill:hover { background: var(--card-hover); color: var(--text); border-color: var(--accent); }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .status-dot.idle { background: var(--text-dim); }
+  .status-dot.active { background: var(--success); box-shadow: 0 0 6px var(--success); animation: pulse 1.5s infinite; }
+  .status-dot.busy { background: var(--warning); box-shadow: 0 0 6px var(--warning); animation: pulse 1.5s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  footer {
+    padding: 1rem 2rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+  footer code { font-family: 'SF Mono', 'Fira Code', Consolas, monospace; color: var(--accent-light); }
+  .last-updated { font-size: 0.68rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div class="logo-text">
+      <h1>AI Command Center</h1>
+      <p>Personal Agentic OS</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="clock">--:--:--</div>
+    <div id="date-display">Loading...</div>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="app-grid">
+    <!-- Cards injected by JS -->
+  </div>
+
+  <div class="status-bar" id="status-bar">
+    <span class="status-bar-label">Agents</span>
+    <!-- Agent pills injected by JS -->
+    <span id="agent-loading" style="color:var(--text-dim);font-size:0.75rem;">Loading…</span>
+  </div>
+</main>
+
+<footer>
+  <span>Data files in <code>./data/</code> — agent-readable JSON</span>
+  <span class="last-updated" id="last-updated"></span>
+</footer>
+
+<script>
+// Clock
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-US', { hour12: false });
+  document.getElementById('date-display').textContent =
+    now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// App definitions
+const APPS = [
+  {
+    id: 'radar',
+    emoji: '🎯',
+    title: 'Research Radar',
+    desc: 'Track AI model releases, benchmarks & research signals',
+    href: 'apps/radar.html',
+    color: '#7c3aed',
+    dataFile: 'data/radar.json',
+    statFn: d => `${d.signals.filter(s=>s.status==='unread').length} unread`,
+    staticStat: '8 signals',
+    stub: false
+  },
+  {
+    id: 'vault',
+    emoji: '📚',
+    title: 'Artifact Vault',
+    desc: 'Markdown browser with inline agent comments',
+    href: 'apps/vault.html',
+    color: '#0ea5e9',
+    dataFile: 'data/vault.json',
+    statFn: d => `${d.documents.length} docs`,
+    staticStat: '3 docs',
+    stub: true
+  },
+  {
+    id: 'agents',
+    emoji: '🤖',
+    title: 'Agent Map',
+    desc: 'Agent status, roles, skills & context load',
+    href: 'apps/agents.html',
+    color: '#10b981',
+    dataFile: 'data/agents.json',
+    statFn: d => `${d.agents.length} agents`,
+    staticStat: '6 agents',
+    stub: false
+  },
+  {
+    id: 'backlog',
+    emoji: '📋',
+    title: 'Backlog + Sprint',
+    desc: 'Weekly task queue with sprint view',
+    href: 'apps/backlog.html',
+    color: '#f59e0b',
+    dataFile: 'data/backlog.json',
+    statFn: d => `${d.tasks.filter(t=>t.status!=='done').length} open`,
+    staticStat: '7 open',
+    stub: false
+  },
+  {
+    id: 'paper',
+    emoji: '🔬',
+    title: 'Paper Compiler',
+    desc: 'Convert research papers into buildable projects',
+    href: 'apps/paper-compiler.html',
+    color: '#ec4899',
+    dataFile: 'data/paper.json',
+    statFn: d => `${1 + (d.history?.length||0)} analyzed`,
+    staticStat: '2 analyzed',
+    stub: false
+  },
+  {
+    id: 'signals',
+    emoji: '📈',
+    title: 'Signal Dashboard',
+    desc: 'Investment & technology signal tracker',
+    href: 'apps/signals.html',
+    color: '#14b8a6',
+    dataFile: 'data/signals.json',
+    statFn: d => `${d.signals.length} signals`,
+    staticStat: '4 signals',
+    stub: true
+  },
+  {
+    id: 'health',
+    emoji: '🏥',
+    title: 'Health Dashboard',
+    desc: 'Exercise plan, fall-risk checklist & appointments',
+    href: 'apps/health.html',
+    color: '#f97316',
+    dataFile: 'data/health.json',
+    statFn: d => {
+      const done = d.weeklyPlan.filter(x=>x.done).length;
+      const total = d.weeklyPlan.length;
+      return `${Math.round(done/total*100)}% this week`;
+    },
+    staticStat: 'In progress',
+    stub: true
+  },
+  {
+    id: 'prompts',
+    emoji: '💡',
+    title: 'Prompt Library',
+    desc: 'Saved prompts and workflow templates',
+    href: 'apps/prompts.html',
+    color: '#8b5cf6',
+    dataFile: 'data/prompts.json',
+    statFn: d => `${d.prompts.length} prompts`,
+    staticStat: '5 prompts',
+    stub: true
+  }
+];
+
+async function loadStat(app) {
+  try {
+    const r = await fetch(app.dataFile);
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    return app.statFn(d);
+  } catch {
+    return app.staticStat;
+  }
+}
+
+function makeStatStyle(color) {
+  // derive lighter bg from hex
+  return `color:${color};background:${color}22;border:1px solid ${color}44;`;
+}
+
+async function renderCards() {
+  const grid = document.getElementById('app-grid');
+  for (const app of APPS) {
+    const stat = await loadStat(app);
+    const card = document.createElement('a');
+    card.href = app.href;
+    card.className = 'app-card';
+    card.style.setProperty('--card-accent-color', app.color);
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="card-emoji">${app.emoji}</span>
+        <div class="card-badges">
+          <span class="stat-badge" style="${makeStatStyle(app.color)}">${stat}</span>
+          ${app.stub ? '<span class="stub-badge">Stub</span>' : ''}
+        </div>
+      </div>
+      <div class="card-title">${app.title}</div>
+      <div class="card-desc">${app.desc}</div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+async function renderAgents() {
+  const bar = document.getElementById('status-bar');
+  const loading = document.getElementById('agent-loading');
+  try {
+    const r = await fetch('data/agents.json');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    loading.remove();
+    d.agents.forEach(ag => {
+      const pill = document.createElement('div');
+      pill.className = 'agent-pill';
+      pill.title = ag.role;
+      const dotClass = ag.status === 'active' ? 'active' : ag.status === 'busy' ? 'busy' : 'idle';
+      pill.innerHTML = `<span class="status-dot ${dotClass}"></span>${ag.emoji} ${ag.name}`;
+      bar.appendChild(pill);
+    });
+    document.getElementById('last-updated').textContent =
+      'Data updated: ' + new Date(d.updatedAt).toLocaleString();
+  } catch {
+    loading.textContent = '🤖 Researcher  ⚙️ Builder  📈 Quant  🏥 HealthOps  📚 Tutor  🗄️ Archivist';
+    loading.style.color = 'var(--text-muted)';
+  }
+}
+
+renderCards();
+renderAgents();
+</script>
+</body>
+</html>

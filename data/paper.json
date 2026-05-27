@@ -1,0 +1,94 @@
+{
+  "currentPaper": {
+    "id": "paper-001",
+    "title": "Attention Is All You Need",
+    "authors": ["Vaswani", "Shazeer", "Parmar", "Uszkoreit", "Jones", "Gomez", "Kaiser", "Polosukhin"],
+    "year": "2017",
+    "venue": "NeurIPS",
+    "arxivId": "1706.03762",
+    "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.",
+    "status": "analyzed",
+    "claims": [
+      {
+        "id": "claim-1",
+        "text": "Attention mechanisms alone are sufficient for sequence-to-sequence tasks, without recurrence or convolution",
+        "support": "strong",
+        "notes": "Validated by overwhelming empirical evidence since 2017"
+      },
+      {
+        "id": "claim-2",
+        "text": "Multi-head attention with h=8 heads and d_model=512 is the optimal architecture for machine translation",
+        "support": "weak",
+        "notes": "This was specific to their compute budget. Modern models use different ratios."
+      },
+      {
+        "id": "claim-3",
+        "text": "Positional encodings using sine/cosine functions allow the model to generalize to longer sequences than seen during training",
+        "support": "moderate",
+        "notes": "Partially validated. Modern models often use learned or RoPE encodings instead."
+      }
+    ],
+    "mathObjects": [
+      {
+        "name": "Scaled Dot-Product Attention",
+        "latex": "Attention(Q,K,V) = softmax(QK^T/\\sqrt{d_k})V",
+        "description": "Core attention computation. Division by sqrt(d_k) prevents vanishing gradients in softmax.",
+        "notes": "The sqrt(d_k) scaling is crucial - without it, dot products grow large and softmax saturates"
+      },
+      {
+        "name": "Multi-Head Attention",
+        "latex": "MultiHead(Q,K,V) = Concat(head_1,...,head_h)W^O",
+        "description": "h parallel attention heads, each projecting to lower dimension d_k = d_model/h",
+        "notes": "Allows attending to different representation subspaces simultaneously"
+      },
+      {
+        "name": "Positional Encoding",
+        "latex": "PE_{(pos,2i)} = sin(pos/10000^{2i/d_{model}})",
+        "description": "Sine/cosine at different frequencies encode position information",
+        "notes": "Allows relative position inference. Modern work prefers RoPE or ALiBi."
+      }
+    ],
+    "architectureNotes": "Encoder: 6 layers, each with multi-head self-attention + feedforward. Decoder: same but with additional cross-attention to encoder output. FFN hidden dim = 4 * d_model = 2048. LayerNorm applied before each sublayer (Pre-LN in modern variants).",
+    "implementationSketch": "1. Embed tokens + add positional encoding\n2. Stack N encoder blocks: LN → MHA → LN → FFN\n3. Stack N decoder blocks: LN → Masked MHA → LN → Cross-MHA → LN → FFN\n4. Linear + softmax output head\n5. Train with label smoothing 0.1, Adam with warmup",
+    "missingDetails": [
+      "Dropout rates not fully specified in ablation context",
+      "Learning rate schedule formula requires careful implementation",
+      "Beam search hyperparameters for inference"
+    ],
+    "reproductionChecklist": [
+      { "item": "Tokenization (BPE 37k vocab)", "done": false },
+      { "item": "Positional encoding", "done": false },
+      { "item": "Multi-head attention", "done": false },
+      { "item": "Feedforward sublayer", "done": false },
+      { "item": "Encoder stack (6 layers)", "done": false },
+      { "item": "Decoder stack (6 layers)", "done": false },
+      { "item": "Output projection + softmax", "done": false },
+      { "item": "Label smoothing loss", "done": false },
+      { "item": "Warmup learning rate schedule", "done": false },
+      { "item": "Beam search decoding", "done": false }
+    ],
+    "projectIdeas": [
+      "Implement transformer from scratch in pure NumPy for deep understanding",
+      "Compare RoPE vs sinusoidal vs learned position encodings on a toy task",
+      "Build a tiny GPT on Shakespeare dataset following Karpathy's approach",
+      "Implement sparse attention variant and benchmark against dense attention"
+    ],
+    "openQuestions": [
+      "Why does h=8 heads work better than h=1? What is each head learning?",
+      "How does the model handle sequences longer than training length?",
+      "What is the computational bottleneck - attention or feedforward?",
+      "How does label smoothing interact with beam search quality?"
+    ],
+    "analyzedAt": "2026-05-26T08:00:00Z"
+  },
+  "history": [
+    {
+      "id": "paper-000",
+      "title": "BERT: Pre-training of Deep Bidirectional Transformers",
+      "authors": ["Devlin", "Chang", "Lee", "Toutanova"],
+      "year": "2018",
+      "status": "analyzed",
+      "analyzedAt": "2026-05-10T10:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Dashboard — AI Command Center</title>
+<style>
+  :root {
+    --bg: #08081a; --surface: #0f0f28; --card: #14143a; --border: #252550;
+    --purple: #7c3aed; --cyan: #0ea5e9; --green: #10b981; --amber: #f59e0b;
+    --red: #ef4444; --text: #e2e8f0; --muted: #94a3b8; --dim: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  .stub-banner { background: rgba(245,158,11,0.15); border-bottom: 1px solid rgba(245,158,11,0.4); padding: 6px 16px; font-size: 12px; color: var(--amber); text-align: center; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 16px; }
+  .back-link { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .back-link:hover { color: var(--text); }
+  header h1 { font-size: 18px; font-weight: 600; flex: 1; }
+  .add-btn { background: var(--purple); color: white; border: none; padding: 7px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .add-btn:hover { opacity: 0.85; }
+  .main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+  .filter-pills { display: flex; gap: 8px; margin-bottom: 20px; }
+  .pill { padding: 5px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--muted); transition: all 0.15s; }
+  .pill.active { background: var(--purple); border-color: var(--purple); color: white; }
+  .section-title { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 14px; }
+  /* Table */
+  .signals-table { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
+  .signals-table th { text-align: left; padding: 10px 12px; font-size: 12px; color: var(--dim); font-weight: 600; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .signals-table td { padding: 12px; border-bottom: 1px solid rgba(37,37,80,0.5); font-size: 13px; vertical-align: middle; }
+  .signals-table tr:hover td { background: rgba(20,20,58,0.5); }
+  .ticker { font-weight: 700; font-family: 'SF Mono', Consolas, monospace; font-size: 14px; color: var(--cyan); }
+  .signal-badge { display: inline-block; padding: 3px 9px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .sig-bullish { background: rgba(16,185,129,0.2); color: var(--green); }
+  .sig-neutral { background: rgba(245,158,11,0.2); color: var(--amber); }
+  .sig-bearish { background: rgba(239,68,68,0.2); color: var(--red); }
+  .score-bar { display: flex; align-items: center; gap: 8px; }
+  .score-track { width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; }
+  .score-num { font-size: 12px; color: var(--muted); width: 24px; }
+  .price { font-family: 'SF Mono', Consolas, monospace; color: var(--muted); font-size: 12px; }
+  .type-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; background: rgba(124,58,237,0.15); color: var(--purple); }
+  /* Themes */
+  .themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 36px; }
+  .theme-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .theme-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .theme-name { font-weight: 600; font-size: 15px; }
+  .conviction-high { background: rgba(16,185,129,0.15); color: var(--green); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .conviction-medium { background: rgba(245,158,11,0.15); color: var(--amber); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .conviction-low { background: rgba(239,68,68,0.15); color: var(--red); padding: 2px 8px; border-radius: 10px; font-size: 11px; }
+  .time-horizon { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
+  .theme-summary { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+  .ticker-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ticker-chip { background: rgba(14,165,233,0.1); color: var(--cyan); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-family: 'SF Mono', Consolas, monospace; font-weight: 600; }
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; width: 440px; max-width: 90vw; }
+  .modal h2 { font-size: 16px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--purple); }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn-cancel { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .btn-save { background: var(--purple); color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="stub-banner">📋 Stub — UI shell over real data schema. Ask agent to add live price feeds, charting, and alerts.</div>
+<header>
+  <a href="../index.html" class="back-link">← Console</a>
+  <h1>📈 Signal Dashboard</h1>
+  <button class="add-btn" onclick="openModal()">+ Add Signal</button>
+</header>
+<div class="main">
+  <div class="filter-pills" id="filters">
+    <div class="pill active" onclick="setFilter('all',this)">All</div>
+    <div class="pill" onclick="setFilter('Stock',this)">Stocks</div>
+    <div class="pill" onclick="setFilter('ETF',this)">ETFs</div>
+    <div class="pill" onclick="setFilter('REIT',this)">REITs</div>
+  </div>
+
+  <div class="section-title">Positions &amp; Signals</div>
+  <table class="signals-table">
+    <thead>
+      <tr>
+        <th>Ticker</th><th>Name</th><th>Type</th><th>Category</th>
+        <th>Signal</th><th>Score</th><th>Price</th><th>Notes</th><th>Updated</th>
+      </tr>
+    </thead>
+    <tbody id="signalsTbody"></tbody>
+  </table>
+
+  <div class="section-title">Investment Themes</div>
+  <div class="themes-grid" id="themesGrid"></div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2>Add Signal</h2>
+    <div class="form-group"><label>Ticker</label><input type="text" id="nTicker" placeholder="NVDA"></div>
+    <div class="form-group"><label>Name</label><input type="text" id="nName" placeholder="NVIDIA Corporation"></div>
+    <div class="form-group"><label>Type</label>
+      <select id="nType"><option>Stock</option><option>ETF</option><option>REIT</option><option>Crypto</option></select>
+    </div>
+    <div class="form-group"><label>Category</label><input type="text" id="nCategory" placeholder="AI Infrastructure"></div>
+    <div class="form-group"><label>Signal</label>
+      <select id="nSignal"><option value="bullish">Bullish</option><option value="neutral">Neutral</option><option value="bearish">Bearish</option></select>
+    </div>
+    <div class="form-group"><label>Score (0–100)</label><input type="number" id="nScore" min="0" max="100" placeholder="75"></div>
+    <div class="form-group"><label>Notes</label><input type="text" id="nNotes" placeholder="Brief thesis…"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveSignal()">Add Signal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let signals = [], themes = [];
+let activeFilter = 'all';
+
+const FALLBACK = {
+  signals: [
+    {id:'inv-001',ticker:'NVDA',name:'NVIDIA Corporation',type:'Stock',category:'AI Infrastructure',signal:'bullish',score:85,notes:'H100/H200 backlog extends 12+ months. Blackwell ramp accelerating.',price:1247.30,updatedAt:'2026-05-26T00:00:00Z'},
+    {id:'inv-002',ticker:'SMCI',name:'Super Micro Computer',type:'Stock',category:'AI Infrastructure',signal:'neutral',score:55,notes:'Accounting concerns partially resolved but execution risk remains.',price:487.20,updatedAt:'2026-05-26T00:00:00Z'},
+    {id:'inv-003',ticker:'EQIX',name:'Equinix',type:'REIT',category:'Data Centers',signal:'bullish',score:78,notes:'Beneficiary of AI workload migration. Dividend growing.',price:843.15,updatedAt:'2026-05-26T00:00:00Z'},
+    {id:'inv-004',ticker:'SPY',name:'S&P 500 ETF',type:'ETF',category:'Broad Market',signal:'neutral',score:60,notes:'200-day MA holding. Watch for interest rate sensitivity.',price:523.40,updatedAt:'2026-05-26T00:00:00Z'}
+  ],
+  themes: [
+    {id:'theme-001',name:'AI Infrastructure Supercycle',conviction:'high',timeHorizon:'2-3 years',summary:'Datacenter buildout, power infrastructure, and cooling systems benefiting from AI workload explosion',tickers:['NVDA','AMD','EQIX','DLR','VST','CEG']},
+    {id:'theme-002',name:'Nuclear Power Renaissance',conviction:'medium',timeHorizon:'3-5 years',summary:'AI datacenters need reliable 24/7 power. Nuclear is the only carbon-free baseload option at scale.',tickers:['CEG','VST','CCJ','NLR']}
+  ]
+};
+
+async function init() {
+  try {
+    const r = await fetch('../data/signals.json');
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    signals = d.signals || [];
+    themes = d.themes || [];
+  } catch {
+    signals = FALLBACK.signals;
+    themes = FALLBACK.themes;
+  }
+  const stored = JSON.parse(localStorage.getItem('signals_extra') || '[]');
+  signals = [...signals, ...stored.filter(s => !signals.find(x => x.id === s.id))];
+  render();
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function render() {
+  const filtered = activeFilter === 'all' ? signals : signals.filter(s => s.type === activeFilter);
+  const tbody = document.getElementById('signalsTbody');
+  tbody.innerHTML = filtered.map(s => {
+    const pct = s.score || 0;
+    const color = pct >= 70 ? '#10b981' : pct >= 45 ? '#f59e0b' : '#ef4444';
+    const d = new Date(s.updatedAt);
+    return `<tr>
+      <td><span class="ticker">${s.ticker}</span></td>
+      <td>${s.name}</td>
+      <td><span class="type-badge">${s.type}</span></td>
+      <td style="color:var(--muted);font-size:12px">${s.category}</td>
+      <td><span class="signal-badge sig-${s.signal}">${s.signal === 'bullish' ? '▲ Bullish' : s.signal === 'bearish' ? '▼ Bearish' : '● Neutral'}</span></td>
+      <td><div class="score-bar"><div class="score-track"><div class="score-fill" style="width:${pct}%;background:${color}"></div></div><span class="score-num">${pct}</span></div></td>
+      <td class="price">$${s.price?.toLocaleString('en-US', {minimumFractionDigits:2}) || '--'}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:200px">${s.notes}</td>
+      <td style="font-size:11px;color:var(--dim)">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('themesGrid').innerHTML = themes.map(t => `
+    <div class="theme-card">
+      <div class="theme-header">
+        <div class="theme-name">${t.name}</div>
+        <span class="conviction-${t.conviction}">${t.conviction} conviction</span>
+      </div>
+      <div class="time-horizon">⏱ ${t.timeHorizon}</div>
+      <div class="theme-summary">${t.summary}</div>
+      <div class="ticker-list">${t.tickers.map(tk=>`<span class="ticker-chip">${tk}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function saveSignal() {
+  const tk = document.getElementById('nTicker').value.trim().toUpperCase();
+  if (!tk) return;
+  const s = {
+    id: 'inv-' + Date.now(), ticker: tk,
+    name: document.getElementById('nName').value.trim(),
+    type: document.getElementById('nType').value,
+    category: document.getElementById('nCategory').value.trim(),
+    signal: document.getElementById('nSignal').value,
+    score: parseInt(document.getElementById('nScore').value) || 50,
+    notes: document.getElementById('nNotes').value.trim(),
+    price: null, updatedAt: new Date().toISOString()
+  };
+  signals.unshift(s);
+  const stored = JSON.parse(localStorage.getItem('signals_extra') || '[]');
+  stored.unshift(s);
+  localStorage.setItem('signals_extra', JSON.stringify(stored));
+  closeModal();
+  render();
+}
+
+init();
+</script>
+</body>
+</html>

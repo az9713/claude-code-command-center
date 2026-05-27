@@ -1,0 +1,71 @@
+{
+  "signals": [
+    {
+      "id": "inv-001",
+      "ticker": "NVDA",
+      "name": "NVIDIA Corporation",
+      "type": "Stock",
+      "category": "AI Infrastructure",
+      "signal": "bullish",
+      "score": 85,
+      "notes": "H100/H200 backlog extends 12+ months. Blackwell ramp accelerating.",
+      "price": 1247.30,
+      "updatedAt": "2026-05-26T00:00:00Z"
+    },
+    {
+      "id": "inv-002",
+      "ticker": "SMCI",
+      "name": "Super Micro Computer",
+      "type": "Stock",
+      "category": "AI Infrastructure",
+      "signal": "neutral",
+      "score": 55,
+      "notes": "Accounting concerns partially resolved but execution risk remains.",
+      "price": 487.20,
+      "updatedAt": "2026-05-26T00:00:00Z"
+    },
+    {
+      "id": "inv-003",
+      "ticker": "EQIX",
+      "name": "Equinix",
+      "type": "REIT",
+      "category": "Data Centers",
+      "signal": "bullish",
+      "score": 78,
+      "notes": "Beneficiary of AI workload migration to hyperscale. Dividend growing.",
+      "price": 843.15,
+      "updatedAt": "2026-05-26T00:00:00Z"
+    },
+    {
+      "id": "inv-004",
+      "ticker": "SPY",
+      "name": "S&P 500 ETF",
+      "type": "ETF",
+      "category": "Broad Market",
+      "signal": "neutral",
+      "score": 60,
+      "notes": "200-day MA holding. Watch for interest rate sensitivity.",
+      "price": 523.40,
+      "updatedAt": "2026-05-26T00:00:00Z"
+    }
+  ],
+  "themes": [
+    {
+      "id": "theme-001",
+      "name": "AI Infrastructure Supercycle",
+      "conviction": "high",
+      "timeHorizon": "2-3 years",
+      "summary": "Datacenter buildout, power infrastructure, and cooling systems benefiting from AI workload explosion",
+      "tickers": ["NVDA", "AMD", "EQIX", "DLR", "VST", "CEG"]
+    },
+    {
+      "id": "theme-002",
+      "name": "Nuclear Power Renaissance",
+      "conviction": "medium",
+      "timeHorizon": "3-5 years",
+      "summary": "AI datacenters need reliable 24/7 power. Nuclear is the only carbon-free baseload option at scale.",
+      "tickers": ["CEG", "VST", "CCJ", "NLR"]
+    }
+  ],
+  "updatedAt": "2026-05-26T00:00:00Z"
+}

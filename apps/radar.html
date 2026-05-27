@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Radar — AI Command Center</title>
+<style>
+  :root {
+    --bg: #08081a; --surface: #0f0f28; --card: #14143a; --card-hover: #1a1a48;
+    --border: #252550; --accent: #7c3aed; --accent-light: #9d5eff;
+    --accent2: #0ea5e9; --accent3: #10b981;
+    --text: #e2e8f0; --text-muted: #94a3b8; --text-dim: #64748b;
+    --success: #10b981; --warning: #f59e0b; --error: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem; background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .back-link {
+    color: var(--text-dim); text-decoration: none; font-size: 0.8rem;
+    display: flex; align-items: center; gap: 0.3rem; transition: color 0.15s;
+    border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.6rem;
+  }
+  .back-link:hover { color: var(--accent-light); border-color: var(--accent); }
+  .page-title { font-size: 1.1rem; font-weight: 700; }
+  .header-right { display: flex; gap: 0.75rem; align-items: center; }
+  .btn {
+    background: var(--accent); color: white; border: none; border-radius: 8px;
+    padding: 0.5rem 1rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .btn:hover { background: var(--accent-light); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent; color: var(--text-muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.5rem 1rem; font-size: 0.8rem; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent-light); }
+
+  main { padding: 1.5rem 2rem; max-width: 1300px; margin: 0 auto; }
+
+  /* Score summary bar */
+  .score-summary {
+    display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .score-pill {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.6rem 1rem; font-size: 0.82rem;
+  }
+  .score-pill .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .score-pill .count { font-weight: 700; font-size: 1.1rem; }
+  .score-pill .label { color: var(--text-muted); }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .filter-pill {
+    background: var(--card); border: 1px solid var(--border); border-radius: 99px;
+    padding: 0.3rem 0.85rem; font-size: 0.78rem; cursor: pointer; transition: all 0.15s;
+    color: var(--text-muted);
+  }
+  .filter-pill:hover { border-color: var(--accent); color: var(--accent-light); }
+  .filter-pill.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* Signals */
+  .signals-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+  .signal-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem 1.25rem; cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .signal-card:hover { background: var(--card-hover); border-color: var(--accent); }
+  .signal-card.expanded { border-color: var(--accent); }
+  .signal-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--score-color, var(--accent));
+  }
+  .signal-header { display: flex; align-items: flex-start; gap: 0.75rem; }
+  .score-badge {
+    font-size: 0.75rem; font-weight: 700; font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    border-radius: 6px; padding: 0.25rem 0.45rem; min-width: 2.2rem; text-align: center;
+    flex-shrink: 0; margin-top: 1px;
+    background: var(--score-bg); color: var(--score-fg); border: 1px solid var(--score-border);
+  }
+  .signal-meta { flex: 1; }
+  .signal-title { font-weight: 600; font-size: 0.92rem; line-height: 1.4; margin-bottom: 0.35rem; }
+  .signal-info { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .cat-badge {
+    font-size: 0.67rem; border-radius: 99px; padding: 0.15rem 0.5rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .signal-source { font-size: 0.75rem; color: var(--text-dim); }
+  .signal-date { font-size: 0.72rem; color: var(--text-dim); }
+  .signal-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; flex-shrink: 0; }
+  .status-indicator { font-size: 0.7rem; display: flex; align-items: center; gap: 0.3rem; }
+  .status-indicator .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-unread { background: var(--accent2); box-shadow: 0 0 5px var(--accent2); }
+  .dot-reviewed { background: var(--text-dim); }
+
+  .signal-summary {
+    font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; margin-top: 0.6rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .signal-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .tag { font-size: 0.65rem; background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.25); color: var(--accent-light); border-radius: 4px; padding: 0.1rem 0.4rem; }
+
+  /* Expanded state */
+  .signal-expanded { display: none; margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+  .signal-expanded.open { display: block; }
+  .signal-full-summary { font-size: 0.82rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 0.75rem; }
+  .action-row { display: flex; gap: 0.5rem; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.75rem; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 1rem; margin-bottom: 1.25rem; }
+  .form-group { margin-bottom: 1rem; }
+  label { font-size: 0.78rem; color: var(--text-muted); display: block; margin-bottom: 0.35rem; }
+  input, textarea, select {
+    width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 0.83rem; padding: 0.55rem 0.75rem;
+    font-family: inherit; outline: none; transition: border 0.15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 80px; }
+  .slider-row { display: flex; align-items: center; gap: 0.75rem; }
+  input[type=range] { flex: 1; accent-color: var(--accent); padding: 0; }
+  .score-display { font-size: 1.2rem; font-weight: 700; color: var(--accent-light); min-width: 2rem; text-align: center; }
+  .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: var(--card); border: 1px solid var(--accent); border-radius: 10px;
+    padding: 0.75rem 1.25rem; font-size: 0.82rem; z-index: 200;
+    transform: translateY(100px); opacity: 0; transition: all 0.3s;
+    max-width: 340px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  #no-results { display: none; text-align: center; color: var(--text-dim); padding: 3rem; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a href="../index.html" class="back-link">← Console</a>
+    <span class="page-title">🎯 Research Radar</span>
+  </div>
+  <div class="header-right">
+    <span id="header-date" style="font-size:0.78rem;color:var(--text-dim);"></span>
+    <button class="btn" onclick="openModal()">+ Add Signal</button>
+  </div>
+</header>
+
+<main>
+  <div class="score-summary" id="score-summary"></div>
+  <div class="filter-bar" id="filter-bar"></div>
+  <div class="signals-grid" id="signals-grid"></div>
+  <div id="no-results">No signals match the current filter.</div>
+</main>
+
+<!-- Add Signal Modal -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2>+ Add Signal</h2>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="f-title" placeholder="Brief descriptive title…">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <select id="f-category">
+        <option>Models</option><option>Benchmarks</option><option>Research</option>
+        <option>Infrastructure</option><option>Tools</option><option>Products</option><option>Industry</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Source</label>
+      <input type="text" id="f-source" placeholder="Blog, Paper, News…">
+    </div>
+    <div class="form-group">
+      <label>URL</label>
+      <input type="url" id="f-url" placeholder="https://…">
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="f-date">
+    </div>
+    <div class="form-group">
+      <label>Summary</label>
+      <textarea id="f-summary" placeholder="What happened and why it matters…"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Signal Score</label>
+      <div class="slider-row">
+        <input type="range" id="f-score" min="1" max="10" value="7" oninput="document.getElementById('f-score-val').textContent=this.value">
+        <span class="score-display" id="f-score-val">7</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Tags (comma-separated)</label>
+      <input type="text" id="f-tags" placeholder="llm, openai, reasoning">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveSignal()">Save Signal</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+
+const DEMO = [
+  { id:'d1', title:'Claude Opus 4.7 with extended thinking', category:'Models', source:'Anthropic Blog', url:'https://anthropic.com', date:'2026-05-20', summary:'Latest Opus with 200K context and extended thinking mode for complex reasoning.', score:9, tags:['anthropic','claude','reasoning'], status:'reviewed', relevance:'high', addedAt: new Date().toISOString() },
+  { id:'d2', title:'GPT-5 outperforms o3 on MMMU-Pro', category:'Benchmarks', source:'OpenAI Report', url:'https://openai.com', date:'2026-05-18', summary:'New benchmark results show GPT-5 achieving SOTA on multimodal reasoning.', score:8, tags:['openai','benchmark'], status:'unread', relevance:'high', addedAt: new Date().toISOString() },
+  { id:'d3', title:'Flash Attention 3 cuts inference cost 40%', category:'Infrastructure', source:'arXiv', url:'https://arxiv.org', date:'2026-05-15', summary:'New attention kernel achieves near-hardware ceiling throughput on H100s.', score:7, tags:['inference','efficiency'], status:'unread', relevance:'medium', addedAt: new Date().toISOString() },
+  { id:'d4', title:'Mistral releases 7B reasoning model Apache 2.0', category:'Models', source:'Mistral Blog', url:'https://mistral.ai', date:'2026-05-22', summary:'Open weights reasoning model, competitive with Claude Haiku 4.5.', score:8, tags:['mistral','open-source'], status:'unread', relevance:'high', addedAt: new Date().toISOString() }
+];
+
+const CAT_COLORS = {
+  Models:'#7c3aed', Benchmarks:'#0ea5e9', Research:'#10b981', Infrastructure:'#f59e0b',
+  Tools:'#ec4899', Products:'#14b8a6', Industry:'#64748b'
+};
+
+let allSignals = [];
+let activeFilter = 'All';
+
+function scoreStyle(s) {
+  if (s >= 8) return { bg:'rgba(16,185,129,0.15)', fg:'#10b981', border:'rgba(16,185,129,0.35)', color:'#10b981' };
+  if (s >= 5) return { bg:'rgba(245,158,11,0.15)', fg:'#f59e0b', border:'rgba(245,158,11,0.35)', color:'#f59e0b' };
+  return { bg:'rgba(239,68,68,0.15)', fg:'#ef4444', border:'rgba(239,68,68,0.35)', color:'#ef4444' };
+}
+
+function renderSummary(signals) {
+  const high = signals.filter(s=>s.score>=8).length;
+  const med = signals.filter(s=>s.score>=5&&s.score<8).length;
+  const low = signals.filter(s=>s.score<5).length;
+  document.getElementById('score-summary').innerHTML = `
+    <div class="score-pill"><span class="dot" style="background:#10b981"></span><span class="count" style="color:#10b981">${high}</span><span class="label">High Signal (8–10)</span></div>
+    <div class="score-pill"><span class="dot" style="background:#f59e0b"></span><span class="count" style="color:#f59e0b">${med}</span><span class="label">Medium (5–7)</span></div>
+    <div class="score-pill"><span class="dot" style="background:#ef4444"></span><span class="count" style="color:#ef4444">${low}</span><span class="label">Low (1–4)</span></div>
+    <div class="score-pill"><span class="dot" style="background:var(--accent2)"></span><span class="count" style="color:var(--accent2)">${signals.filter(s=>s.status==='unread').length}</span><span class="label">Unread</span></div>
+  `;
+}
+
+function renderFilters(signals) {
+  const cats = ['All', ...new Set(signals.map(s=>s.category))];
+  const bar = document.getElementById('filter-bar');
+  bar.innerHTML = '';
+  cats.forEach(cat => {
+    const pill = document.createElement('button');
+    pill.className = 'filter-pill' + (cat === activeFilter ? ' active' : '');
+    const count = cat === 'All' ? signals.length : signals.filter(s=>s.category===cat).length;
+    pill.textContent = `${cat} (${count})`;
+    pill.onclick = () => { activeFilter = cat; renderAll(); };
+    bar.appendChild(pill);
+  });
+}
+
+function renderSignals(signals) {
+  const filtered = activeFilter === 'All' ? signals : signals.filter(s=>s.category===activeFilter);
+  const grid = document.getElementById('signals-grid');
+  const noRes = document.getElementById('no-results');
+  grid.innerHTML = '';
+  if (!filtered.length) { noRes.style.display='block'; return; }
+  noRes.style.display='none';
+
+  // Sort by score desc, then unread first
+  const sorted = [...filtered].sort((a,b) => {
+    if (a.status==='unread' && b.status!=='unread') return -1;
+    if (b.status==='unread' && a.status!=='unread') return 1;
+    return b.score - a.score;
+  });
+
+  sorted.forEach(sig => {
+    const ss = scoreStyle(sig.score);
+    const catColor = CAT_COLORS[sig.category] || '#64748b';
+    const card = document.createElement('div');
+    card.className = 'signal-card';
+    card.dataset.id = sig.id;
+    card.style.setProperty('--score-color', ss.color);
+    card.innerHTML = `
+      <div class="signal-header" onclick="toggleCard('${sig.id}')">
+        <div class="score-badge" style="background:${ss.bg};color:${ss.fg};border-color:${ss.border}">${sig.score}</div>
+        <div class="signal-meta">
+          <div class="signal-title">${sig.title}</div>
+          <div class="signal-info">
+            <span class="cat-badge" style="background:${catColor}22;color:${catColor};border:1px solid ${catColor}44">${sig.category}</span>
+            <span class="signal-source">${sig.source}</span>
+            <span class="signal-date">${sig.date}</span>
+          </div>
+          <div class="signal-summary">${sig.summary}</div>
+          <div class="signal-tags">${(sig.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        </div>
+        <div class="signal-right">
+          <div class="status-indicator">
+            <span class="dot ${sig.status==='unread'?'dot-unread':'dot-reviewed'}"></span>
+            <span style="color:var(--text-dim);font-size:0.7rem;">${sig.status}</span>
+          </div>
+        </div>
+      </div>
+      <div class="signal-expanded" id="exp-${sig.id}">
+        <div class="signal-full-summary">${sig.summary}</div>
+        <div class="action-row">
+          ${sig.status==='unread' ? `<button class="btn" onclick="markReviewed('${sig.id}')">✓ Mark Reviewed</button>` : '<span style="font-size:0.78rem;color:var(--text-dim)">✓ Reviewed</span>'}
+          ${sig.url ? `<a href="${sig.url}" target="_blank" class="btn-outline" style="text-decoration:none">↗ Source</a>` : ''}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderAll() { renderFilters(allSignals); renderSignals(allSignals); renderSummary(allSignals); }
+
+function toggleCard(id) {
+  const exp = document.getElementById('exp-' + id);
+  exp.classList.toggle('open');
+  const card = document.querySelector(`[data-id="${id}"]`);
+  card.classList.toggle('expanded');
+  if (exp.classList.contains('open')) {
+    const sum = card.querySelector('.signal-summary');
+    sum.style.webkitLineClamp = 'unset';
+  } else {
+    const sum = card.querySelector('.signal-summary');
+    sum.style.webkitLineClamp = '2';
+  }
+}
+
+function markReviewed(id) {
+  const sig = allSignals.find(s=>s.id===id);
+  if (sig) {
+    sig.status = 'reviewed';
+    const stored = JSON.parse(localStorage.getItem('radar-overrides')||'{}');
+    stored[id] = { status: 'reviewed' };
+    localStorage.setItem('radar-overrides', JSON.stringify(stored));
+    renderAll();
+    showToast('✓ Marked as reviewed — ask agent to sync to radar.json');
+  }
+}
+
+function openModal() { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function saveSignal() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { showToast('⚠ Title is required'); return; }
+  const sig = {
+    id: 'ls-' + Date.now(),
+    title,
+    category: document.getElementById('f-category').value,
+    source: document.getElementById('f-source').value,
+    url: document.getElementById('f-url').value,
+    date: document.getElementById('f-date').value,
+    summary: document.getElementById('f-summary').value,
+    score: parseInt(document.getElementById('f-score').value),
+    tags: document.getElementById('f-tags').value.split(',').map(t=>t.trim()).filter(Boolean),
+    status: 'unread', relevance: 'medium',
+    addedAt: new Date().toISOString()
+  };
+  allSignals.unshift(sig);
+  const stored = JSON.parse(localStorage.getItem('radar-new')||'[]');
+  stored.push(sig);
+  localStorage.setItem('radar-new', JSON.stringify(stored));
+  closeModal();
+  renderAll();
+  showToast('✓ Signal saved — ask agent to append to radar.json');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+async function init() {
+  let data;
+  try {
+    const r = await fetch('../data/radar.json');
+    if (!r.ok) throw new Error();
+    data = await r.json();
+    allSignals = data.signals;
+  } catch {
+    allSignals = DEMO;
+  }
+  // Apply localStorage overrides
+  const overrides = JSON.parse(localStorage.getItem('radar-overrides')||'{}');
+  const added = JSON.parse(localStorage.getItem('radar-new')||'[]');
+  allSignals.forEach(s => { if (overrides[s.id]) Object.assign(s, overrides[s.id]); });
+  allSignals = [...added, ...allSignals];
+  renderAll();
+}
+init();
+</script>
+</body>
+</html>

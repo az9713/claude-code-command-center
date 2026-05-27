@@ -1,0 +1,87 @@
+{
+  "prompts": [
+    {
+      "id": "prm-001",
+      "title": "Deep Research Request",
+      "category": "Research",
+      "tags": ["research", "arxiv", "synthesis"],
+      "description": "Comprehensive literature review with citation tracking",
+      "template": "Research [TOPIC] thoroughly. Find:\n1. The 5 most cited papers\n2. The 3 most recent papers (last 6 months)\n3. Key debates/disagreements in the field\n4. Most promising open problems\n5. Best practitioners/researchers to follow\n\nFormat as markdown with citations. Save to vault.",
+      "lastUsed": "2026-05-24T10:00:00Z",
+      "uses": 12
+    },
+    {
+      "id": "prm-002",
+      "title": "Paper Summarizer",
+      "category": "Research",
+      "tags": ["paper", "summary", "analysis"],
+      "description": "Structured paper analysis with key claims and implementation notes",
+      "template": "Analyze this paper: [PAPER_TITLE/URL]\n\nExtract:\n- Core claim (1 sentence)\n- Key equations (LaTeX)\n- Architecture description\n- Implementation requirements\n- Weaknesses/limitations\n- My research relevance (1-5)\n\nUpdate paper.json with your analysis.",
+      "lastUsed": "2026-05-26T08:00:00Z",
+      "uses": 8
+    },
+    {
+      "id": "prm-003",
+      "title": "Investment Thesis Builder",
+      "category": "Finance",
+      "tags": ["investment", "thesis", "analysis"],
+      "description": "Structured investment thesis for a stock or theme",
+      "template": "Build an investment thesis for [TICKER/THEME]:\n\n1. Business model (2 sentences)\n2. Bull case (3 points)\n3. Bear case (3 points)\n4. Key metrics to watch\n5. Position sizing recommendation (conservative/moderate/aggressive)\n6. Catalysts (next 6 months)\n7. Risk factors\n\nSave to vault as thesis-[ticker]-[date].md",
+      "lastUsed": "2026-05-22T14:00:00Z",
+      "uses": 5
+    },
+    {
+      "id": "prm-004",
+      "title": "Weekly Sprint Planner",
+      "category": "Productivity",
+      "tags": ["sprint", "planning", "tasks"],
+      "description": "Select tasks for the current week sprint",
+      "template": "Review backlog.json. For this week's sprint:\n1. Select 3-5 high-value tasks I can realistically complete\n2. Consider my agent capacity and context limits\n3. Balance across epics (research, health, finance, automation)\n4. Update sprint.json with selected tasks\n5. Give me a brief rationale for each selection",
+      "lastUsed": "2026-05-26T07:00:00Z",
+      "uses": 6
+    },
+    {
+      "id": "prm-005",
+      "title": "Radar Scan",
+      "category": "Research",
+      "tags": ["radar", "ai", "signals", "monitoring"],
+      "description": "Scan for new AI/tech signals to add to research radar",
+      "template": "Scan for new developments in:\n1. New model releases or major updates\n2. Significant benchmark results\n3. Important research papers (arXiv, NeurIPS, ICML)\n4. Product launches affecting the AI stack\n5. Infrastructure/compute developments\n\nFor each finding, create an entry for radar.json with title, category, source, summary, and relevance score 1-10. Focus on what's most relevant to my research interests.",
+      "lastUsed": "2026-05-25T09:00:00Z",
+      "uses": 15
+    }
+  ],
+  "workflows": [
+    {
+      "id": "wf-001",
+      "title": "Morning Research Digest",
+      "description": "Daily routine to stay current on AI developments",
+      "steps": [
+        "1. Run Radar Scan prompt to find new signals",
+        "2. Update radar.json with new entries",
+        "3. Review sprint tasks for the day",
+        "4. Check if any backlog tasks can be automated"
+      ],
+      "frequency": "daily",
+      "estimatedTime": "15 min",
+      "assignee": "researcher"
+    },
+    {
+      "id": "wf-002",
+      "title": "Weekly Sprint Review",
+      "description": "End-of-week review and planning for next sprint",
+      "steps": [
+        "1. Mark completed tasks as done in backlog.json",
+        "2. Update sprint completion rate",
+        "3. Triage backlog: archive stale tasks, adjust priorities",
+        "4. Run Weekly Sprint Planner prompt for next week",
+        "5. Update agents.json with any role changes"
+      ],
+      "frequency": "weekly",
+      "estimatedTime": "30 min",
+      "assignee": "builder"
+    }
+  ],
+  "categories": ["Research", "Finance", "Health", "Productivity", "Automation", "Learning"],
+  "updatedAt": "2026-05-26T00:00:00Z"
+}
